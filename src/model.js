@@ -44,18 +44,19 @@ export const status = (x, d) =>
         : cents(x.paid)
           ? "Partial"
           : "Sent";
-export const money = (n, c) =>
-  c +
-  " " +
-  (n / 100).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+const amountFormat = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+export const money = (n, c) => c + " " + amountFormat.format(n / 100);
 export function summary(rows, d) {
+  const dayStart = Date.parse(d);
   const groups = {},
     end = shift(d, (7 - new Date(d).getUTCDay()) % 7);
   for (const x of rows)
-    if (active(x)) {
+    if (x.state === "Sent") {
+      const n = balance(x);
+      if (n <= 0) continue;
       const g = (groups[x.currency] ??= {
         total: 0,
         late: 0,
@@ -64,7 +65,6 @@ export function summary(rows, d) {
         soon: 0,
         buckets: [0, 0, 0, 0, 0],
       });
-      const n = balance(x);
       g.total += n;
       if (x.due < d) {
         g.late += n;
@@ -73,7 +73,9 @@ export function summary(rows, d) {
         g.week += n;
         g.soon++;
       }
-      g.buckets[bands.indexOf(band(days(d, x.due)))] += n;
+      g.buckets[
+        bands.indexOf(band((dayStart - Date.parse(x.due)) / 86400000))
+      ] += n;
     }
   return groups;
 }
@@ -263,7 +265,7 @@ export const stages = [
 ];
 export const stage = (n) =>
   stages[n < 0 ? 0 : n === 0 ? 1 : n < 7 ? 2 : n < 14 ? 3 : n < 30 ? 4 : 5];
-export function draft(x, d, s, t, tone) {
+export function draft(x, d, s, t, tone, placeholders = true) {
   const n = days(d, x.due),
     v = (i) => i?.trim() || "[please complete]";
   const intro = [
@@ -286,18 +288,20 @@ export function draft(x, d, s, t, tone) {
     " outstanding\nDue ",
     v(x.due),
     n > 0 ? " (" + n + " days overdue)" : "",
-    "\nPayment details: " +
-      (x.payment || s.payment || "[insert instructions]") +
-      "\n\n",
+    x.payment || s.payment || placeholders
+      ? "\nPayment details: " +
+        (x.payment || s.payment || "[insert instructions]")
+      : "",
+    "\n\n",
     tone === "Warm"
       ? "Could you let me know when to expect payment? Thank you."
       : tone === "Direct"
         ? "Please confirm when payment will be made."
         : "Kindly advise the expected settlement date.",
-    "\n\n",
-    s.signature || "Regards,",
-    "\n",
-    v(s.business),
+    s.signature || s.business.trim() || placeholders
+      ? "\n\n" + (s.signature || "Regards,")
+      : "",
+    s.business.trim() || placeholders ? "\n" + v(s.business) : "",
   ].join("");
 }
 export function calendar(rows) {

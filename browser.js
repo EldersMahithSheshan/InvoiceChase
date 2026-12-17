@@ -59,8 +59,173 @@ try {
       window.alertLog.push(title);
     };
   });
+  // Fresh storage, mobile viewport, touch input. Intercept all external navigation.
+  const mobile = await browser.newContext({
+    viewport: { width: 360, height: 800 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  mobile.on("request", (r) => {
+    if (!r.url().startsWith(origin + "/InvoiceChase/")) errors.push(r.url());
+  });
+  await mobile.route("**/*", (route) =>
+    route
+      .request()
+      .url()
+      .startsWith(origin + "/InvoiceChase/")
+      ? route.continue()
+      : route.abort(),
+  );
+  const phonePage = await mobile.newPage();
+  phonePage.setDefaultTimeout(5000);
+  phonePage.on("pageerror", (e) => errors.push(e.message));
+  await phonePage.addInitScript(() => {
+    window.shifts = 0;
+    new PerformanceObserver((list) => {
+      for (let e of list.getEntries())
+        if (!e.hadRecentInput) window.shifts += e.value;
+    }).observe({ type: "layout-shift", buffered: true });
+    window.attempts = [];
+    window.open = (url) => {
+      window.attempts.push(url);
+      return null;
+    };
+  });
+  await phonePage.goto(origin + "/InvoiceChase/");
+  await phonePage.waitForSelector(".empty");
+  await phonePage.waitForFunction(
+    () => performance.getEntriesByName("first-contentful-paint").length,
+  );
+  console.log(
+    "360 first load",
+    await phonePage.evaluate(() => ({
+      ready: performance.getEntriesByName("invoice-ready")[0].startTime,
+      fcp: performance.getEntriesByName("first-contentful-paint")[0].startTime,
+      load: performance.getEntriesByType("navigation")[0].loadEventEnd,
+      layoutShift: window.shifts,
+    })),
+  );
+  await phonePage.evaluate(
+    readFileSync("node_modules/axe-core/axe.min.js", "utf8"),
+  );
+  async function inspect(screen) {
+    const result = await phonePage.evaluate(async () => {
+      const root = document.querySelector("dialog[open]") || document;
+      const small = [
+        ...root.querySelectorAll("button,input,summary,textarea,select"),
+      ]
+        .filter(
+          (e) =>
+            e.checkVisibility() && (e.offsetHeight < 44 || e.offsetWidth < 44),
+        )
+        .map((e) => e.outerHTML.slice(0, 80));
+      const problems = (await axe.run()).violations.map((v) => v.id);
+      return {
+        small,
+        problems,
+        overflow:
+          document.documentElement.scrollWidth > innerWidth ||
+          (root !== document && root.scrollWidth > root.clientWidth),
+      };
+    });
+    console.log(screen, result);
+    assert.deepEqual(result, { small: [], problems: [], overflow: false });
+  }
+  const tap = async (key) =>
+    phonePage
+      .locator('[data-key="' + key + '"]')
+      .filter({ visible: true })
+      .tap();
+  await inspect("Empty");
+  await tap("add");
+  await inspect("Add");
+  const visible = await phonePage
+    .locator("dialog :is(input,select,textarea):visible")
+    .evaluateAll((list) => list.map((e) => e.name));
+  assert.deepEqual(visible, ["client", "number", "amount", "due", "email"]);
+  assert.equal(await phonePage.inputValue("[name=due]"), shift(today(), 30));
+  assert.match(await phonePage.innerText("#defaults"), /LKR · Sent/);
+  for (const [name, value] of Object.entries({
+    client: "Fable Print",
+    number: "TEST-1",
+    amount: "5000",
+    email: "books@example.invalid",
+  })) {
+    await phonePage.tap("dialog [name=" + name + "]");
+    await phonePage.keyboard.type(value);
+  }
+  await phonePage.tap("dialog .primary");
+  await phonePage.waitForSelector(".row");
+  assert.equal(await phonePage.evaluate(() => window.attempts.length), 0);
+  await tap("draft0");
+  await phonePage.selectOption("[name=tone]", "Direct");
+  const message = await phonePage.inputValue("textarea");
+  assert.match(message, /LKR 5,000.00/);
+  assert.doesNotMatch(message, /\[please complete\]|\[insert instructions\]/);
+  assert.match(await phonePage.innerText(".address"), /books@example.invalid/);
+  await inspect("Reminder");
+  await tap("mail0");
+  assert.match(
+    await phonePage.innerText("#feedback"),
+    /unconfirmed.*Copy text/,
+  );
+  assert.ok(
+    await phonePage
+      .locator("#feedback")
+      .evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight + 1),
+  );
+  const attempts = await phonePage.evaluate(() => window.attempts);
+  assert.equal(attempts.length, 1);
+  assert.equal(
+    new URL(attempts[0]).searchParams.get("body").replaceAll("\r", ""),
+    message,
+  );
+  await tap("close");
+  await tap("view0");
+  assert.doesNotMatch(await phonePage.innerText("dialog"), /Email/);
+  await tap("close");
+  await tap("add");
+  await phonePage.tap("#optional summary");
+  await inspect("Optional fields");
+  await tap("close");
+  await tap("menu");
+  await inspect("Menu");
+  await tap("files");
+  await inspect("Import and export");
+  await tap("close");
+  await tap("menu");
+  await tap("settings");
+  await inspect("Settings");
+  await tap("close");
+  await tap("add");
+  for (let [name, value] of Object.entries({
+    client: "Fable Print",
+    number: "TEST-2",
+    amount: "23",
+  }))
+    await phonePage.fill("dialog [name=" + name + "]", value);
+  await phonePage.tap("#optional summary");
+  await phonePage.selectOption("dialog [name=currency]", "USD");
+  await phonePage.tap("dialog .primary");
+  await phonePage.waitForSelector(".totals:nth-child(2)");
+  const totals = await phonePage.innerText("#metrics");
+  assert.match(totals, /USD 23.00/);
+  assert.match(totals, /LKR 5,000.00/);
+  await inspect("Mixed currencies");
+  await mobile.close();
   await p.goto(origin + "/InvoiceChase/");
-  const click = (k) => p.locator('[data-key="' + k + '"]').click(),
+  const click = async (k) => {
+      if (["files", "clients", "settings"].includes(k))
+        await p.click('[data-key="menu"]');
+      if (k === "bucket2") await p.click("#aging summary");
+      const root = (await p.locator("dialog[open]").count())
+        ? p.locator("dialog")
+        : p;
+      await root
+        .locator('[data-key="' + k + '"]')
+        .filter({ visible: true })
+        .click();
+    },
     key = (k) => p.keyboard.press(k);
   const fill = (k, v) => p.locator('dialog [name="' + k + '"]').fill(v);
   const submit = async () => {
@@ -68,19 +233,24 @@ try {
     await p.waitForSelector("dialog", { state: "hidden" });
   };
   await p.waitForSelector("#new button");
-  for (let n = 0; n < 4; n++) await key("Tab");
+  for (let n = 0; n < 2; n++) await key("Tab");
   assert.equal(
     await p.evaluate(() => document.activeElement.dataset.key),
     "add",
   );
+  assert.ok(
+    await p.evaluate(
+      () => getComputedStyle(document.activeElement).outlineWidth === "3px",
+    ),
+  );
   await key("Enter");
+  assert.equal(await p.evaluate(() => document.activeElement.id), "title");
   await key("Tab");
   await key("Tab");
   for (let v of ["<img src=x>", "X1"]) {
     await p.keyboard.type(v);
     await key("Tab");
   }
-  await key("Tab");
   await p.keyboard.type("55");
   await key("Enter");
   await p.waitForSelector(".row");
@@ -89,7 +259,6 @@ try {
   await click("edit0");
   await fill("paid", "10");
   await submit();
-  await click("view0");
   await click("draft0");
   assert.match(await p.inputValue("textarea"), /45.00/);
   assert.equal(
@@ -102,6 +271,10 @@ try {
   await click("copy");
   await p.getByText("Copied", { exact: true }).waitFor();
   await key("Escape");
+  assert.equal(
+    await p.evaluate(() => document.activeElement.dataset.key),
+    "draft0",
+  );
   await click("view0");
   assert.doesNotMatch(await p.innerText("dialog"), /Email/);
   await click("log0");
@@ -152,7 +325,6 @@ try {
   await fill("payment", payment);
   await submit();
   await p.reload();
-  await click("view0");
   await click("draft0");
   assert.ok((await p.innerText(".address")).includes(email));
   assert.ok((await p.innerText(".address")).includes(phone));
@@ -225,7 +397,6 @@ try {
   await click("close");
   await remove();
   await upload("backup.json", backup);
-  await click("view0");
   await click("draft0");
   assert.ok((await p.innerText(".address")).includes(email));
   await click("close");
@@ -267,13 +438,14 @@ try {
   assert.equal(await p.locator(".row").count(), 1);
   await p.selectOption("#filters [name=aging]", "All ages");
   await p.selectOption("#filters [name=currency]", "All currencies");
+  await click("filter");
   await p.evaluate(readFileSync("node_modules/axe-core/axe.min.js", "utf8"));
   async function axe() {
     const issues = await p.evaluate(async () =>
       (await axe.run()).violations.map((x) => [x.id, x.impact]),
     );
     console.log("axe", issues);
-    assert.ok(!issues.some((x) => x[1] === "critical"));
+    assert.deepEqual(issues, []);
   }
   for (let width of [1280, 768, 360]) {
     await p.setViewportSize({ width, height: width === 360 ? 880 : 940 });
@@ -282,6 +454,7 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    await p.evaluate(() => scrollTo(0, 0));
     await p.mouse.move(1, 1);
     await p.evaluate(() => document.activeElement.blur());
     if (width !== 768 && process.env.SHOTS)
@@ -289,7 +462,6 @@ try {
         path: "docs/" + (width === 360 ? "mobile" : "desktop") + ".png",
       });
     await axe();
-    await click("view0");
     await click("draft0");
     assert.ok(
       await p.evaluate(
@@ -320,6 +492,7 @@ try {
   await click("close");
   await p.setViewportSize({ width: 1280, height: 940 });
   await upload("rest.csv", fixture(6, 494));
+  await click("filter");
   await p.selectOption("#filters [name=status]", "Overdue");
   assert.equal(await p.innerText("#count"), "168 invoices");
   await p.selectOption("#filters [name=status]", "All statuses");
@@ -332,6 +505,29 @@ try {
   assert.deepEqual(await p.evaluate(() => window.alertLog), []);
   const session = await context.newCDPSession(p);
   await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await p.addInitScript(() => {
+    // Read layout at the ready mark, without including observer scheduling latency.
+    const mark = performance.mark.bind(performance);
+    performance.mark = (label, ...args) => {
+      const entry = mark(label, ...args);
+      if (label === "invoice-ready") {
+        document.body.offsetHeight;
+        window.dashboardRender =
+          performance.now() -
+          performance.getEntriesByName("dashboard-start")[0].startTime;
+      }
+      return entry;
+    };
+  });
+  const renderSamples = [];
+  for (let run = 0; run < 5; run++) {
+    await p.reload();
+    await p.waitForFunction(() => window.dashboardRender !== undefined);
+    renderSamples.push(await p.evaluate(() => window.dashboardRender));
+  }
+  console.log("500 offline 4x full dashboard through layout", renderSamples);
+  assert.ok(Math.max(...renderSamples) < 100);
+  await click("filter");
   const times = await p.evaluate(() => {
     let samples = [],
       input = document.querySelector("[name=q]");

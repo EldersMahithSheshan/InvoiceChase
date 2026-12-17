@@ -2,7 +2,7 @@
 
 A private receivables ledger for freelancers and small studios. See what is late, write a reminder in your own voice and keep a record of the conversation. Everything runs in the browser.
 
-<img src="docs/desktop.png" width="73%" alt="Five aging columns with hatched balance bars above a two-column daybook of synthetic LKR invoices"> <img src="docs/mobile.png" width="24%" alt="Mobile paper ledger with five stacked aging bands, LKR totals and daybook search">
+<img src="docs/desktop.png" width="73%" alt="Desktop InvoiceChase showing outstanding and overdue LKR totals, the next reminder and six synthetic invoices"> <img src="docs/mobile.png" width="24%" alt="Single-column mobile view with Add invoice, the next Fable Print reminder and invoice actions">
 
 [Windows preview](preview/InvoiceChase-Windows.zip) · [Validation and phone checklist](docs/validation.md) · [MIT licence](LICENSE)
 
@@ -10,19 +10,21 @@ A private receivables ledger for freelancers and small studios. See what is late
 
 Extract the ZIP and open **index.html** in current Edge or Chrome. No installation is required. Use synthetic records for preview testing. Browser policies can restrict local files. Read [START.txt](preview/START.txt) before relying on persistence.
 
-1. Choose **Settings** for currency, net terms, cadence, business name and sign-off.
-2. Add a sent invoice. Edit **Total paid so far** to record cumulative receipts. For full payment, check the settlement date before saving.
-3. Select an aging band to filter the daybook by age and currency. Search by number or client, or select **Chase due** for scheduled work. The top figures always cover the entire ledger.
-4. Open an unpaid sent invoice and choose **Compose reminder**. The suggested wording changes before the deadline, on the day, then at 1, 7, 14 and 30 days late. Review dates, replace placeholders and check the tone. Formal drafts are not legal advice. No payment outcome is guaranteed.
-5. Copy the text or choose a draft handoff after reviewing the contact and message. Only **Log chase** records contact. Enter a response and adjust the next date as needed. **Clients** groups exact client names and lists receipts per invoice.
+1. Choose **Add invoice**. Enter a client, invoice number and amount. Check the suggested due date and add an email if you want email drafts. Currency, status and issue date appear below the five fields. Open **Currency, dates, payments & more** to change them, add a phone or record an older invoice.
+2. Save and select an open invoice. Choose the tone, review the recipient and edit the message. Choose a draft method or copy the text. The app never sends a message.
+3. After making contact, expand **Invoice details & follow-up** to record it. Use **Details** on the invoice list to edit payments or see history. Enter cumulative receipts in **Total paid so far** and check the final settlement date.
+
+**Menu** contains Clients, Settings and Import & export. Settings controls default currency, net terms, cadence, business name and sign-off. Clients groups exact client names. **Search & filter** narrows the list without changing the dashboard totals. **Aging & due this week** shows balances by age. Select a band to filter by currency and age.
+
+The next reminder uses the earliest scheduled follow-up among unpaid sent invoices, using the due date for invoices without a schedule. Suggested templates change before the deadline, on the day, then at 1, 7, 14 and 30 days late. Formal drafts are not legal advice. No payment outcome is guaranteed.
 
 ## Review a reminder
 
-<img src="docs/letter.png" width="680" alt="Ruled reminder letter for synthetic Fable Print with recipient, reviewable HTTPS link, tone selection and explicit draft controls">
+<img src="docs/letter.png" width="680" alt="Fable Print reminder with tone, recipient review, editable message and Email, Gmail, WhatsApp and Copy text controls">
 
 Enter optional contact details on each invoice. Email accepts a single address with a simple ASCII mailbox. Use an international phone number with a leading plus and 8–15 digits, without spaces. These checks cover syntax only. Verify the intended recipient each time. Email enables mailto and Gmail drafts. Phone enables WhatsApp.
 
-Paste a trusted HTTPS payment URL in **Settings** or on an invoice. The invoice value takes precedence. Blank invoice links inherit the business default. The letter shows the source and full text for review. Remove the link from the editable draft when unnecessary. Changing tone or template rebuilds the draft. InvoiceChase never fetches the link, generates a payment URL or processes money.
+Paste a trusted HTTPS payment URL in **Settings** or on an invoice. The invoice value takes precedence. Blank invoice links inherit the business default. The draft shows the source and full text for review. Remove the link from the editable draft when unnecessary. Changing tone or template rebuilds the draft. InvoiceChase never fetches the link, generates a payment URL or processes money.
 
 ## Counting rules
 

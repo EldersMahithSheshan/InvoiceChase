@@ -84,58 +84,67 @@ request.onerror = () =>
 request.onsuccess = () => {
   db = request.result;
   let read = db.transaction("ledger").objectStore("ledger").get("data");
+  read.onerror = () =>
+    ($("list").textContent =
+      "Unable to read invoices. Check browser storage and reload.");
   read.onsuccess = () => {
-    let record = read.result;
-    revision = record?.revision || 0;
-    data = validate(
-      record?.data || { version: 2, settings: defaults, rows: [] },
-    );
-    $("actions").innerHTML =
-      btn("clients", "Clients") +
-      btn("files", "Import & export") +
-      btn("settings", "Settings");
-    $("new").innerHTML = btn("add", "＋ New invoice", "primary");
-    $("filters").innerHTML =
-      field(
-        "q",
-        "Search invoices",
-        "",
-        "search",
-        'placeholder="Client or invoice number"',
-      ) +
-      field("status", "Status", "", [
-        "All statuses",
-        "Open",
-        "Draft",
-        "Sent",
-        "Partial",
-        "Paid",
-        "Overdue",
-        "Written off",
-        "Chase due",
-      ]) +
-      field("aging", "Age", "", ["All ages", ...bands]) +
-      field("currency", "Currency", "", ["All currencies", ...currencies]) +
-      field("sort", "Sort by", "", [
-        "Due first",
-        "Newest issue",
-        "Client",
-        "Balance ↓",
-      ]);
-    $("filters").onsubmit = (e) => e.preventDefault();
-    $("filters").oninput = () => {
-      page = 0;
+    try {
+      let record = read.result;
+      revision = record?.revision || 0;
+      data = validate(
+        record?.data || { version: 2, settings: defaults, rows: [] },
+      );
+      $("actions").innerHTML = btn("menu", "Menu");
+      $("new").innerHTML = btn("add", "+ Add invoice", "primary");
+      $("filters").innerHTML =
+        field(
+          "q",
+          "Search invoices",
+          "",
+          "search",
+          'placeholder="Client or invoice number"',
+        ) +
+        field("status", "Status", "", [
+          "All statuses",
+          "Open",
+          "Draft",
+          "Sent",
+          "Partial",
+          "Paid",
+          "Overdue",
+          "Written off",
+          "Chase due",
+        ]) +
+        field("aging", "Age", "", ["All ages", ...bands]) +
+        field("currency", "Currency", "", ["All currencies", ...currencies]) +
+        field("sort", "Sort by", "", [
+          "Due first",
+          "Newest issue",
+          "Client",
+          "Balance ↓",
+        ]) +
+        btn("reset", "Clear filters");
+      $("filters").onsubmit = (e) => e.preventDefault();
+      $("filters").oninput = () => {
+        page = 0;
+        render(false);
+      };
+      performance.mark("dashboard-start");
       render();
-    };
-    render();
-    notify();
-    setInterval(() => {
-      if (day !== today()) {
-        day = today();
-        render();
-      }
+      performance.mark("invoice-ready");
       notify();
-    }, 60000);
+      setInterval(() => {
+        if (day !== today()) {
+          day = today();
+          render();
+        }
+        notify();
+      }, 60000);
+    } catch (error) {
+      $("list").textContent =
+        "Unable to load invoices. Keep your local data and reload. " +
+        error.message;
+    }
   };
 };
 function commit(next) {
@@ -151,9 +160,16 @@ function commit(next) {
     fail("Save failed. Check space or reload for changes in another tab.");
   tx.oncomplete = () => {
     revision++;
+    const added = next.rows.length > data.rows.length;
     data = next;
     modal.close();
+    if (added) {
+      $("filters").reset();
+      page = 0;
+    }
     render();
+    if (document.activeElement === document.body)
+      document.querySelector("[data-key=add]").focus();
     $("notice").textContent = "Saved locally";
     notify();
   };
@@ -177,31 +193,34 @@ async function notify() {
     $("notice").textContent = "Notifications unavailable here.";
   }
 }
-function render() {
+function render(refreshTotals = true) {
   let { rows } = data;
-  $("date").textContent = new Date(day + "T12:00").toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-  let groups = summary(rows, day);
-  $("metrics").innerHTML =
-    Object.entries(groups)
+  if (refreshTotals) {
+    const groups = Object.entries(summary(rows, day));
+    $("tools").hidden = !rows.length;
+    $("aging").hidden = !groups.length;
+    $("metrics").innerHTML =
+      groups
+        .map(
+          ([c, g]) =>
+            `<section class="totals"><div>Outstanding<strong>${money(g.total, c)}</strong></div><div>Overdue (${g.count})<strong>${money(g.late, c)}</strong></div></section>`,
+        )
+        .join("") || (rows.length ? "<p>No outstanding invoices.</p>" : "");
+    const next = rows.reduce(
+      (a, x) =>
+        active(x) && (!a || (x.next || x.due) < (a.next || a.due)) ? x : a,
+      null,
+    );
+    $("next").innerHTML = next
+      ? `<button data-key="next${rows.indexOf(next)}"><span>Next reminder · ${next.next || next.due}</span><b>${esc(next.client)} · ${esc(next.number)}</b><span>Draft reminder →</span></button>`
+      : "";
+    $("breakdown").innerHTML = groups
       .map(
         ([c, g]) =>
-          `<article><h2><span>Outstanding</span> ${money(g.total, c)}</h2>
-  <p><b>${g.count} overdue</b> &nbsp; ${money(g.late, c)} <span>${g.soon} due this week &nbsp; ${money(g.week, c)}</span></p>
-  <div class="timeline" aria-label="Aging in ${c}" role="group">${bands
-    .map(
-      (b, i) => `
-  <button type="button" data-key="bucket${i}" data-currency="${c}" title="Filter this age in ${c}">
-  <span>${b}${i ? " days" : ""}</span><strong>${money(g.buckets[i], c).slice(4)}</strong>
-  <progress aria-hidden="true" max="${g.total}" value="${g.buckets[i]}"></progress></button>`,
-    )
-    .join("")}</div></article>`,
+          `<h3>${c} · ${g.soon} due this week</h3><p>${money(g.week, c)}</p>${bands.map((b, i) => `<button type="button" data-key="bucket${i}" data-currency="${c}">${b}${i ? " days" : ""} · ${money(g.buckets[i], c)}</button>`).join("")}`,
       )
-      .join("") ||
-    "<article><h2>No open balances</h2><p>Enter a sent invoice to start tracking due dates.</p></article>";
+      .join("");
+  }
   let {
     q,
     status: st,
@@ -209,6 +228,7 @@ function render() {
     currency,
     sort,
   } = Object.fromEntries(new FormData($("filters")));
+  const query = q.trim().toLowerCase();
   let result = rows
     .map((x, i) => ({ x, i }))
     .filter(
@@ -221,9 +241,7 @@ function render() {
           (st === "Chase due" && active(x) && x.next && x.next <= day)) &&
         (aging.startsWith("All") ||
           (active(x) && band(days(day, x.due)) === aging)) &&
-        (x.number + " " + x.client)
-          .toLowerCase()
-          .includes(q.trim().toLowerCase()),
+        (!query || (x.number + " " + x.client).toLowerCase().includes(query)),
     );
   result.sort(({ x: a }, { x: b }) =>
     sort === "Client"
@@ -232,63 +250,50 @@ function render() {
         ? a.currency.localeCompare(b.currency) || balance(b) - balance(a)
         : sort === "Newest issue"
           ? b.issue.localeCompare(a.issue)
-          : a.due.localeCompare(b.due),
+          : a.due === b.due
+            ? 0
+            : a.due < b.due
+              ? -1
+              : 1,
   );
   page = Math.min(page, Math.max(0, Math.ceil(result.length / 12) - 1));
-  $("count").textContent = result.length + " invoices";
+  $("count").textContent =
+    result.length + (result.length === 1 ? " invoice" : " invoices");
   $("list").innerHTML =
     result
       .slice(page * 12, page * 12 + 12)
       .map(({ x, i }) => {
-        let s = status(x, day),
-          n = days(day, x.due);
-        return (
-          '<button class="row" data-key="view' +
-          i +
-          '"><span><b>' +
-          esc(x.client) +
-          "</b><small>" +
-          esc(x.number) +
-          "</small></span><span>" +
-          x.due +
-          "<small>" +
-          (active(x)
-            ? n > 0
-              ? n + " days late"
-              : n
-                ? "In " + -n + " days"
-                : "Today"
-            : "Due date") +
-          '</small></span><span><em class="' +
-          s.split(" ")[0] +
-          '">' +
-          s +
-          "</em><small>" +
-          (active(x) && x.next ? "Chase " + x.next : "") +
-          "</small></span><span><b>" +
-          money(s === "Paid" ? cents(x.amount) : balance(x), x.currency) +
-          "</b><small>" +
-          (s === "Paid"
-            ? "Received"
-            : active(x) && cents(x.paid)
-              ? "Partial · remaining"
-              : s === "Written off"
-                ? "Written off"
-                : "Balance") +
-          "</small></span></button>"
+        const s = status(x, day),
+          n = days(day, x.due),
+          open = active(x);
+        const label = open
+          ? n > 0
+            ? n + (n === 1 ? " day overdue" : " days overdue")
+            : n === 0
+              ? "Due today"
+              : "Due " + x.due
+          : s;
+        const value = money(
+          s === "Paid" ? cents(x.amount) : balance(x),
+          x.currency,
         );
+        return `<div class="entry"><button class="row" data-key="${open ? "draft" : "view"}${i}"><span><b>${esc(x.client)}</b><small>${esc(x.number)}${open && cents(x.paid) ? " · Partial" : ""}</small></span><span><b>${value}</b><small class="${open && n > 0 ? "late" : ""}">${label}</small></span>${open ? '<span class="intent">Draft reminder</span>' : ""}</button>${open ? btn("view" + i, "Details", "detail") : ""}</div>`;
       })
       .join("") ||
-    "<p>No invoices here yet. Add one, import a CSV or adjust your filters.</p>";
+    (rows.length
+      ? "<p>No matching invoices. Try a different search.</p>" +
+        btn("reset", "Clear filters")
+      : '<div class="empty"><h2>Track your first invoice</h2><p>Add a client, invoice number and amount. You can review a reminder before sharing it.</p></div>');
   $("pages").innerHTML =
     (page ? btn("prev", "Previous") : "") +
     ((page + 1) * 12 < result.length ? btn("more", "Next page") : "");
 }
 function fail(e) {
-  $(modal.open ? "error" : "notice").textContent = e.message || e;
+  const node = $(modal.open ? "error" : "notice");
+  node.textContent = e.message || e;
+  node.scrollIntoView({ block: "nearest" });
 }
 function show(title, body, submit, action) {
-  modal.classList.toggle("letter", title === "Reminder letter");
   saveAction = action;
   form.innerHTML =
     '<header><h2 id="title">' +
@@ -331,7 +336,6 @@ function edit(i, x) {
         .join("") +
       "</datalist>" +
       field("number", "Invoice number", x?.number, "text", "required") +
-      field("currency", "Currency", x?.currency || s.currency, currencies) +
       field(
         "amount",
         "Invoice total",
@@ -339,9 +343,20 @@ function edit(i, x) {
         "text",
         'required inputmode="decimal"',
       ) +
-      field("issue", "Issued", x?.issue || day, "date", "required") +
-      field("due", "Due", x?.due || shift(day, +s.terms), "date", "required") +
-      field("state", "State", x?.state, ["Sent", "Draft", "Written off"]) +
+      field(
+        "due",
+        "Due date",
+        x?.due || shift(day, +s.terms),
+        "date",
+        "required",
+      ) +
+      field("email", "Client email (optional)", x?.email, "email") +
+      '</section><p id="defaults"></p><details id="optional" ' +
+      (x ? "open" : "") +
+      "><summary>Currency, dates, payments &amp; more</summary><section>" +
+      field("currency", "Currency", x?.currency || s.currency, currencies) +
+      field("issue", "Issue date", x?.issue || day, "date", "required") +
+      field("state", "Status", x?.state, ["Sent", "Draft", "Written off"]) +
       field(
         "paid",
         "Total paid so far",
@@ -350,8 +365,7 @@ function edit(i, x) {
         'required inputmode="decimal"',
       ) +
       field("settled", "Paid in full on", x?.settled, "date") +
-      field("next", "Next chase", x?.next, "date") +
-      field("email", "Client email (optional)", x?.email, "email") +
+      field("next", "Next follow-up", x?.next, "date") +
       field(
         "phone",
         "Phone (optional, include +)",
@@ -367,9 +381,15 @@ function edit(i, x) {
         'placeholder="Overrides business default"',
       ) +
       "</section><p>Sent invoices become partial, overdue or paid automatically. Full payment defaults to today.</p>" +
-      field("notes", "Private notes", x?.notes, "area"),
+      field("notes", "Private notes", x?.notes, "area") +
+      "</details>",
     "Save invoice",
     (v) => {
+      if (v.due < v.issue) {
+        $("optional").open = true;
+        get("issue").focus();
+        throw Error("Set the issue date on or before the due date.");
+      }
       if (!balance(v) && !v.settled) v.settled = day;
       update(i, {
         ...v,
@@ -379,11 +399,30 @@ function edit(i, x) {
       });
     },
   );
-  if (!x)
-    get("issue").onchange = () => {
-      if (get("issue").value)
-        get("due").value = shift(get("issue").value, +s.terms);
-    };
+  $("optional").addEventListener(
+    "invalid",
+    () => {
+      $("optional").open = true;
+    },
+    true,
+  );
+  function defaultsLabel() {
+    $("defaults").textContent =
+      get("currency").value +
+      " · " +
+      get("state").value +
+      " · Issued " +
+      get("issue").value;
+  }
+  defaultsLabel();
+  let manual = Boolean(x);
+  get("due").oninput = () => (manual = true);
+  get("currency").onchange = get("state").onchange = defaultsLabel;
+  get("issue").onchange = () => {
+    if (!manual && get("issue").value)
+      get("due").value = shift(get("issue").value, +s.terms);
+    defaultsLabel();
+  };
 }
 function view(x, i) {
   show(
@@ -407,9 +446,9 @@ function view(x, i) {
       btn("edit" + i, "Edit / record payment") +
       (active(x)
         ? btn("draft" + i, "Compose reminder", "primary") +
-          btn("log" + i, "Log chase")
+          btn("log" + i, "Log follow-up")
         : "") +
-      "<h3>Chase history</h3><p>Next · " +
+      "<h3>Follow-up history</h3><p>Next · " +
       ((active(x) && x.next) || "Unscheduled") +
       "</p>" +
       x.log
@@ -426,32 +465,38 @@ function view(x, i) {
 function compose(x, i) {
   let n = days(day, x.due);
   show(
-    "Reminder letter",
-    `<div class="address">To <b>${esc(x.client)}</b><br>${esc(x.email || "Add email on invoice for mail drafts")}<br>${esc(x.phone || "Add phone on invoice for WhatsApp")}<br>Subject · Invoice ${esc(x.number)}</div><section>` +
-      field("stage", "Template", stage(n), stages) +
-      field("tone", "Tone", n < 7 ? "Warm" : "Direct", [
-        "Warm",
-        "Direct",
-        "Formal",
-      ]) +
-      "</section><p>Changing either option replaces edits. Check placeholders and dates. Formal wording is not legal advice.</p>" +
+    "Draft reminder",
+    field("tone", "Tone", n < 7 ? "Warm" : "Direct", [
+      "Warm",
+      "Direct",
+      "Formal",
+    ]) +
+      `<div class="address"><b>${esc(x.client)}</b> · Invoice ${esc(x.number)}<br>${[x.email, x.phone].filter(Boolean).map(esc).join(" · ") || "No contact details yet."}</div>` +
+      (!x.email && !x.phone ? btn("edit" + i, "Add email or phone") : "") +
+      field("body", "Review and edit message", "", "area", 'rows="7"') +
       (x.payment || data.settings.payment
-        ? '<p class="link">Review ' +
+        ? "<p>Check the " +
           (x.payment ? "invoice" : "business") +
-          " link · " +
-          esc(x.payment || data.settings.payment) +
-          " · Remove from the draft if inappropriate.</p>"
+          " payment link in the message before sharing.</p>"
         : "") +
-      field("body", "Editable draft", "", "area", 'rows="10"') +
-      "<p>Copy uses your clipboard. Choosing a draft hands the recipient and edited text, including any link, to your mail app, Gmail or WhatsApp. Email also includes the subject. Web addresses may remain in history. Nothing is sent to the client or logged here.</p>" +
-      '<div role="status" id="feedback"></div>' +
-      btn("copy", "Copy text") +
+      "<p>The selected app receives the recipient and draft, including links. Email adds the invoice subject. Copy uses your clipboard. Nothing is sent or logged automatically.</p>" +
+      '<div id="feedback" role="status"></div><div class="methods">' +
       (x.email
-        ? btn("mail" + i, "Email draft (mailto)") +
-          btn("gmail" + i, "Gmail draft")
+        ? btn("mail" + i, "Email", "primary") + btn("gmail" + i, "Gmail")
         : "") +
-      (x.phone ? btn("whatsapp" + i, "WhatsApp draft") : "") +
-      btn("log" + i, "Log chase"),
+      (x.phone
+        ? btn("whatsapp" + i, "WhatsApp", x.email ? "" : "primary")
+        : "") +
+      btn("copy", "Copy text", x.email || x.phone ? "" : "primary") +
+      "</div>" +
+      "<details><summary>Change reminder template</summary>" +
+      field("stage", "Template", stage(n), stages) +
+      "<p>Changing tone or template replaces edits. Formal wording is not legal advice.</p></details>" +
+      "<details><summary>Invoice details &amp; follow-up</summary>" +
+      btn("view" + i, "View invoice") +
+      btn("edit" + i, "Edit contact details") +
+      btn("log" + i, "Log follow-up") +
+      "</details>",
   );
   function refresh() {
     $("feedback").textContent = "";
@@ -461,8 +506,12 @@ function compose(x, i) {
       data.settings,
       get("stage").value,
       get("tone").value,
+      false,
     );
   }
+  get("body").oninput = () => {
+    $("feedback").textContent = "";
+  };
   get("stage").onchange = get("tone").onchange = refresh;
   refresh();
 }
@@ -628,6 +677,30 @@ document.onclick = async (e) => {
     x = data.rows[i];
   try {
     switch (k.replace(/\d+$/, "")) {
+      case "menu":
+        return show(
+          "Menu",
+          '<div class="menu">' +
+            btn("clients", "Clients") +
+            btn("files", "Import & export") +
+            btn("settings", "Settings") +
+            "</div>",
+        );
+      case "filter": {
+        const filters = $("filters");
+        filters.hidden = !filters.hidden;
+        e.target.setAttribute("aria-expanded", String(!filters.hidden));
+        if (!filters.hidden) filters.elements.q.focus();
+        return;
+      }
+      case "reset":
+        $("filters").reset();
+        page = 0;
+        render(false);
+        document.querySelector("[data-key=filter]").focus();
+        return;
+      case "next":
+        return compose(x, i);
       case "close":
         return modal.close();
       case "add":
@@ -647,7 +720,7 @@ document.onclick = async (e) => {
         return compose(x, i);
       case "log":
         return show(
-          "Log a chase",
+          "Log a follow-up",
           field("date", "Contact date", day, "date", "required") +
             field(
               "template",
@@ -664,19 +737,25 @@ document.onclick = async (e) => {
             field("note", "Response or note", "", "area") +
             field(
               "next",
-              "Next chase",
+              "Next follow-up",
               shift(day, +data.settings.cadence),
               "date",
             ),
-          "Save chase",
+          "Save follow-up",
           ({ next, ...l }) => update(i, { ...x, next, log: [l, ...x.log] }),
         );
       case "bucket": {
         const filters = $("filters").elements;
+        $("filters").hidden = false;
+        document
+          .querySelector("[data-key=filter]")
+          .setAttribute("aria-expanded", "true");
+        $("aging").open = false;
+        $("filters").reset();
         filters.aging.value = bands[i];
         filters.currency.value = e.target.closest("button").dataset.currency;
         page = 0;
-        render();
+        render(false);
         filters.aging.focus();
         return;
       }
@@ -736,8 +815,8 @@ document.onclick = async (e) => {
       case "more":
       case "prev":
         page += k === "more" ? 1 : -1;
-        render();
-        $("list").firstElementChild.focus();
+        render(false);
+        $("list").querySelector("button")?.focus();
     }
   } catch (e) {
     fail(e);

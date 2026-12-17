@@ -1,7 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-STYLE'; script-src 'sha256-SCRIPT'; worker-src 'self'; img-src data:; base-uri 'none'; form-action 'none'"><title>InvoiceChase · Receivables</title><link rel="icon" href="data:,"><style>CSS</style></head>
-<body><header class="top"><b>Invoice<em>Chase</em></b><nav id="actions"></nav></header>
-<main><header><div><div id="date"></div><h1>Accounts receivable</h1></div><div id="new"></div></header>
-<div id="metrics"></div><header><h2>Daybook</h2><span id="count"></span></header>
-<form id="filters" role="search"></form><div id="list">Opening local ledger…</div><div id="pages"></div>
-<footer>Stored in this browser only · Back up before clearing site data.<span id="notice" role="status"></span></footer></main>
+<body><header class="top"><b>Invoice<span>Chase</span></b><nav id="actions"></nav></header>
+<main><header class="hero"><h1>Invoices</h1><div id="new"></div></header>
+<div id="metrics"></div><div id="next"></div>
+<div id="tools" hidden><details id="aging"><summary>Aging &amp; due this week</summary><div id="breakdown"></div></details>
+<header><h2 id="count"></h2><button type="button" data-key="filter" aria-expanded="false" aria-controls="filters">Search &amp; filter</button></header>
+<form id="filters" role="search" hidden></form></div>
+<div id="list" aria-live="polite">Loading your invoices…</div><div id="pages"></div>
+<footer>Saved in this browser only. Back up in Menu.<div id="notice" role="status"></div></footer></main>
 <dialog id="modal" aria-labelledby="title"><form id="form"></form></dialog><script>JS</script></body></html>
