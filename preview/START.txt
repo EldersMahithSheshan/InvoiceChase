@@ -1,11 +1,15 @@
-InvoiceChase • Windows private preview
+InvoiceChase - private Windows preview
 
-1. Extract the entire ZIP to a new folder. No install, account or server.
-2. Double-click index.html using current Edge or Chrome. Use synthetic data.
-3. Add invoice TEST-1 for Fable Print, LKR 5000. Reload in the same tab.
-4. If the invoice persists, edit paid to 1000. Compose and inspect the
-   LKR 4,000.00 reminder. Close it without sending. Check chase history.
-5. Back up via Import & export > Backup JSON before moving or removing files.
-   Local-file storage and clipboard permissions vary by browser. If blocked,
-   leave policies intact and report the browser, version and message.
-   The worker is for HTTP localhost or HTTPS only. This HTML is self-contained.
+1. Extract the full ZIP into a new folder. No install, server or account.
+2. Double-click index.html in current Edge or Chrome. Use synthetic data only.
+3. Add TEST-1 for Fable Print, LKR 5000. Try books@example.invalid,
+   +12025550123 and https://pay.example.invalid/demo as optional fields.
+4. Reload in the same tab and edit paid to 1000. Compose and inspect the
+   LKR 4,000.00 balance, contact and sample link. Copy text only. Do not
+   use live handoffs during private QA. Email, Gmail and WhatsApp can pass
+   draft content to outside handlers even if a message is never sent.
+5. Close without logging. Check chase history is empty. Back up via
+   Import & export > Backup JSON before moving or removing files.
+   Local-file storage and clipboard permissions vary. If blocked, keep
+   policies intact and record the browser version and message.
+   Offline HTML is self-contained. The worker runs on localhost or HTTPS.

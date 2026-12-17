@@ -13,6 +13,7 @@ export const currencies = [
   "AED",
 ];
 export const defaults = {
+  payment: "",
   currency: "LKR",
   terms: "30",
   cadence: "7",
@@ -101,9 +102,24 @@ export const keys = [
   "next",
   "notes",
   "log",
+  "email",
+  "phone",
+  "payment",
 ];
 export function validate(data) {
+  if (data.version === 1 && Array.isArray(data.rows)) {
+    data = {
+      ...data,
+      version: 2,
+      settings: { payment: "", ...data.settings },
+      rows: data.rows.map((x) => ({ email: "", phone: "", payment: "", ...x })),
+    };
+  }
   const { settings: s, rows } = data;
+  check(
+    validPayment(s.payment),
+    "Business payment link must use HTTPS without credentials",
+  );
   const exact = (obj, fields) =>
     Object.keys(obj).length === fields.length &&
     fields.every((k) => Object.hasOwn(obj, k));
@@ -113,7 +129,7 @@ export function validate(data) {
     "Unexpected backup fields",
   );
   check(
-    data.version === 1 &&
+    data.version === 2 &&
       Array.isArray(rows) &&
       rows.length <= 5000 &&
       currencies.includes(s.currency) &&
@@ -127,6 +143,18 @@ export function validate(data) {
   let seen = new Set();
   rows.forEach((x, i) => {
     const error = "Check invoice " + (i + 1) + " — ";
+    check(
+      x.email === "" || validEmail(x.email),
+      error + "use one valid email address",
+    );
+    check(
+      x.phone === "" || validPhone(x.phone),
+      error + "use + and 8–15 digits including country code",
+    );
+    check(
+      validPayment(x.payment),
+      error + "payment link must use HTTPS without credentials",
+    );
     check(
       exact(x, keys) &&
         plain(x.client) &&
@@ -173,7 +201,7 @@ export function validate(data) {
       error + "invalid notes or history",
     );
   });
-  check(JSON.stringify(data).length <= 4000000, "Ledger too large");
+  check(JSON.stringify(data).length <= 4250000, "Ledger too large");
   return data;
 }
 const unsafe = /^(?:['\t\r\n]|[\s\uFEFF]*[=+\-@＝＋－＠])/;
@@ -213,6 +241,9 @@ export function parse(text) {
       next: "",
       notes: "",
       log: "[]",
+      email: "",
+      phone: "",
+      payment: "",
     };
     header.forEach((k, i) => {
       const v = row[i];
@@ -255,7 +286,9 @@ export function draft(x, d, s, t, tone) {
     " outstanding\nDue ",
     v(x.due),
     n > 0 ? " (" + n + " days overdue)" : "",
-    "\nPayment details: [insert instructions]\n\n",
+    "\nPayment details: " +
+      (x.payment || s.payment || "[insert instructions]") +
+      "\n\n",
     tone === "Warm"
       ? "Could you let me know when to expect payment? Thank you."
       : tone === "Direct"
@@ -290,3 +323,106 @@ export function calendar(rows) {
 export const shouldNotify = (rows, d, last) =>
   last !== d &&
   rows.some((x) => active(x) && (x.due <= d || (x.next && x.next <= d)));
+
+function validPayment(v) {
+  if (v === "") return true;
+  if (
+    !plain(v, 2048) ||
+    !/^https:\/\/[^/?#]+/i.test(v) ||
+    /[\s\\<>"\u0000-\u001f]/.test(v) ||
+    v.split("/")[2].includes("@")
+  )
+    return false;
+  try {
+    const u = new URL(v);
+    return (
+      u.protocol === "https:" &&
+      Boolean(u.hostname) &&
+      !u.username &&
+      !u.password
+    );
+  } catch {
+    return false;
+  }
+}
+function validEmail(v) {
+  return (
+    plain(v, 254) &&
+    !/[\r\n]/.test(v) &&
+    v.split("@")[0].length <= 64 &&
+    /^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(
+      v,
+    )
+  );
+}
+const validPhone = (v) => typeof v === "string" && /^\+[1-9]\d{7,14}$/.test(v);
+export function handoff(kind, x, body) {
+  const subject = "Invoice " + x.number;
+  check(
+    plain(x.number, 50) && !/[\r\n]/.test(subject) && body.trim(),
+    "Review invoice number and message",
+  );
+  if (kind === "whatsapp") {
+    check(validPhone(x.phone), "Check international phone number");
+    const u = new URL("https://wa.me/" + x.phone.slice(1));
+    u.searchParams.set("text", body);
+    return u.href;
+  }
+  check(validEmail(x.email), "Check recipient email");
+  if (kind === "mail")
+    return (
+      "mailto:" +
+      x.email.replaceAll("+", "%2B") +
+      "?subject=" +
+      encodeURIComponent(subject) +
+      "&body=" +
+      encodeURIComponent(body.replace(/\r?\n/g, "\r\n"))
+    );
+  check(kind === "gmail", "Unknown destination");
+  const u = new URL("https://mail.google.com/mail/");
+  u.search = new URLSearchParams({
+    view: "cm",
+    fs: "1",
+    to: x.email,
+    su: subject,
+    body,
+  });
+  return u.href;
+}
+export function accounting(rows, d) {
+  const safe = (v) => (unsafe.test(v) ? "'" + v : v);
+  const decimal = (n) => (n / 100).toFixed(2);
+  return Papa.unparse(
+    [
+      [
+        "Invoice number",
+        "Client",
+        "Issue date",
+        "Due date",
+        "Currency",
+        "Invoice total",
+        "Paid",
+        "Open balance",
+        "Written off",
+        "Status",
+        "Settlement date",
+        "As of",
+      ],
+      ...rows.map((x) => [
+        safe(x.number),
+        safe(x.client),
+        x.issue,
+        x.due,
+        x.currency,
+        decimal(cents(x.amount)),
+        decimal(cents(x.paid)),
+        decimal(active(x) ? balance(x) : 0),
+        decimal(x.state === "Written off" ? balance(x) : 0),
+        status(x, d),
+        x.settled,
+        d,
+      ]),
+    ],
+    { quotes: true },
+  );
+}

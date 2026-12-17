@@ -1,4 +1,6 @@
 import {
+  accounting,
+  handoff,
   active,
   balance,
   band,
@@ -86,7 +88,7 @@ request.onsuccess = () => {
     let record = read.result;
     revision = record?.revision || 0;
     data = validate(
-      record?.data || { version: 1, settings: defaults, rows: [] },
+      record?.data || { version: 2, settings: defaults, rows: [] },
     );
     $("actions").innerHTML =
       btn("clients", "Clients") +
@@ -187,26 +189,19 @@ function render() {
     Object.entries(groups)
       .map(
         ([c, g]) =>
-          "<article><div>Outstanding<strong>" +
-          money(g.total, c) +
-          "</strong></div><div>Overdue · " +
-          g.count +
-          "<strong>" +
-          money(g.late, c) +
-          "</strong></div><div>Due this week · " +
-          g.soon +
-          "<strong>" +
-          money(g.week, c) +
-          "</strong></div><details><summary>Aging · " +
-          c +
-          "</summary>" +
-          bands
-            .map((b, i) => "<p>" + b + " · " + money(g.buckets[i], c) + "</p>")
-            .join("") +
-          "</details></article>",
+          `<article><h2><span>Outstanding</span> ${money(g.total, c)}</h2>
+  <p><b>${g.count} overdue</b> &nbsp; ${money(g.late, c)} <span>${g.soon} due this week &nbsp; ${money(g.week, c)}</span></p>
+  <div class="timeline" aria-label="Aging in ${c}" role="group">${bands
+    .map(
+      (b, i) => `
+  <button type="button" data-key="bucket${i}" data-currency="${c}" title="Filter this age in ${c}">
+  <span>${b}${i ? " days" : ""}</span><strong>${money(g.buckets[i], c).slice(4)}</strong>
+  <progress aria-hidden="true" max="${g.total}" value="${g.buckets[i]}"></progress></button>`,
+    )
+    .join("")}</div></article>`,
       )
       .join("") ||
-    "<article>No open balances. Add a sent invoice to track its due date.</article>";
+    "<article><h2>No open balances</h2><p>Enter a sent invoice to start tracking due dates.</p></article>";
   let {
     q,
     status: st,
@@ -293,6 +288,7 @@ function fail(e) {
   $(modal.open ? "error" : "notice").textContent = e.message || e;
 }
 function show(title, body, submit, action) {
+  modal.classList.toggle("letter", title === "Reminder letter");
   saveAction = action;
   form.innerHTML =
     '<header><h2 id="title">' +
@@ -355,6 +351,21 @@ function edit(i, x) {
       ) +
       field("settled", "Paid in full on", x?.settled, "date") +
       field("next", "Next chase", x?.next, "date") +
+      field("email", "Client email (optional)", x?.email, "email") +
+      field(
+        "phone",
+        "Phone (optional, include +)",
+        x?.phone,
+        "tel",
+        'placeholder="+12025550123"',
+      ) +
+      field(
+        "payment",
+        "HTTPS link (optional)",
+        x?.payment,
+        "url",
+        'placeholder="Overrides business default"',
+      ) +
       "</section><p>Sent invoices become partial, overdue or paid automatically. Full payment defaults to today.</p>" +
       field("notes", "Private notes", x?.notes, "area"),
     "Save invoice",
@@ -415,8 +426,8 @@ function view(x, i) {
 function compose(x, i) {
   let n = days(day, x.due);
   show(
-    "Reminder studio",
-    "<section>" +
+    "Reminder letter",
+    `<div class="address">To <b>${esc(x.client)}</b><br>${esc(x.email || "Add email on invoice for mail drafts")}<br>${esc(x.phone || "Add phone on invoice for WhatsApp")}<br>Subject · Invoice ${esc(x.number)}</div><section>` +
       field("stage", "Template", stage(n), stages) +
       field("tone", "Tone", n < 7 ? "Warm" : "Direct", [
         "Warm",
@@ -424,13 +435,26 @@ function compose(x, i) {
         "Formal",
       ]) +
       "</section><p>Changing either option replaces edits. Check placeholders and dates. Formal wording is not legal advice.</p>" +
-      field("body", "Editable draft", "", "area", 'rows="12"') +
-      "<p>Copy shares text with your clipboard. Email passes the draft to your mail app. Neither logs or sends it.</p>" +
+      (x.payment || data.settings.payment
+        ? '<p class="link">Review ' +
+          (x.payment ? "invoice" : "business") +
+          " link · " +
+          esc(x.payment || data.settings.payment) +
+          " · Remove from the draft if inappropriate.</p>"
+        : "") +
+      field("body", "Editable draft", "", "area", 'rows="10"') +
+      "<p>Copy uses your clipboard. Choosing a draft hands the recipient and edited text, including any link, to your mail app, Gmail or WhatsApp. Email also includes the subject. Web addresses may remain in history. Nothing is sent to the client or logged here.</p>" +
+      '<div role="status" id="feedback"></div>' +
       btn("copy", "Copy text") +
-      btn("mail" + i, "Open email") +
+      (x.email
+        ? btn("mail" + i, "Email draft (mailto)") +
+          btn("gmail" + i, "Gmail draft")
+        : "") +
+      (x.phone ? btn("whatsapp" + i, "WhatsApp draft") : "") +
       btn("log" + i, "Log chase"),
   );
   function refresh() {
+    $("feedback").textContent = "";
     get("body").value = draft(
       x,
       day,
@@ -442,23 +466,24 @@ function compose(x, i) {
   get("stage").onchange = get("tone").onchange = refresh;
   refresh();
 }
-function download(ext, str) {
+function download(ext, str, prefix = "") {
   let a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([str], {
       type: ext === "ics" ? "text/calendar" : "application/octet-stream",
     }),
   );
-  a.download = "InvoiceChase-" + day + "." + ext;
+  a.download = "InvoiceChase-" + prefix + day + "." + ext;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function files() {
   show(
     "Import & export",
-    "<p>Exports are unencrypted. Store privately. CSV protects formula prefixes. JSON preserves the complete ledger and settings. Calendar entries share dates only and may sync.</p>" +
+    "<p>Exports are unencrypted. Store privately. Ledger CSV includes contacts and payment links. Accounting CSV omits them and private notes. Import compatibility is unverified. JSON preserves the complete ledger and settings. Calendar entries share dates only and may sync.</p>" +
       btn("json", "Backup JSON") +
       btn("csv", "Export CSV") +
+      btn("accounting", "Accounting CSV") +
       btn("ics", "Calendar .ics") +
       "<h3>Review a file</h3><p>CSV adds invoices. JSON replaces all records and preferences. Back up first.</p><code>number,client,amount,currency,issue,due</code>" +
       field(
@@ -571,6 +596,12 @@ function settings() {
     "Settings",
     field("business", "Business name", s.business) +
       field("signature", "Sign-off", s.signature) +
+      field(
+        "payment",
+        "Default HTTPS payment link (optional)",
+        s.payment,
+        "url",
+      ) +
       "<section>" +
       field("currency", "Default currency", s.currency, currencies) +
       field("terms", "Net days", s.terms, ["7", "14", "30"]) +
@@ -640,16 +671,42 @@ document.onclick = async (e) => {
           "Save chase",
           ({ next, ...l }) => update(i, { ...x, next, log: [l, ...x.log] }),
         );
-      case "copy":
-        await navigator.clipboard.writeText(get("body").value);
-        return fail("Copied");
-      case "mail":
-        location.href =
-          "mailto:?subject=" +
-          encodeURIComponent("Invoice " + x.number) +
-          "&body=" +
-          encodeURIComponent(get("body").value);
+      case "bucket": {
+        const filters = $("filters").elements;
+        filters.aging.value = bands[i];
+        filters.currency.value = e.target.closest("button").dataset.currency;
+        page = 0;
+        render();
+        filters.aging.focus();
         return;
+      }
+      case "copy":
+        try {
+          await navigator.clipboard.writeText(get("body").value);
+          return ($("feedback").textContent = "Copied");
+        } catch {
+          get("body").focus();
+          get("body").select();
+          return ($("feedback").textContent =
+            "Clipboard unavailable. Copy the selected text manually.");
+        }
+      case "mail":
+      case "gmail":
+      case "whatsapp": {
+        const kind = k.replace(/\d+$/, "");
+        const feedback = $("feedback");
+        try {
+          const url = handoff(kind, x, get("body").value);
+          feedback.textContent =
+            "Draft requested. Opening is unconfirmed. If nothing appears, use Copy text. No chase recorded.";
+          feedback.scrollIntoView({ block: "nearest" });
+          if (url.length > 7500) throw Error("Draft too long for a link.");
+          window.open(url, "_blank", "noopener,noreferrer");
+        } catch (error) {
+          feedback.textContent = error.message + " Use Copy text instead.";
+        }
+        return;
+      }
       case "clients":
         return clients();
       case "settings":
@@ -670,6 +727,8 @@ document.onclick = async (e) => {
         return files();
       case "json":
         return download(k, JSON.stringify(data));
+      case "accounting":
+        return download("csv", accounting(data.rows, day), "Accounting-");
       case "csv":
         return download(k, csv(data.rows));
       case "ics":

@@ -16,7 +16,11 @@ const server = createServer((req, res) => {
     return;
   }
   res.setHeader("Content-Type", js ? "application/javascript" : "text/html");
-  res.end(readFileSync(js ? "dist/sw.js" : "dist/index.html"));
+  res.end(
+    readFileSync(
+      (process.env.BUILD_DIR || "dist") + (js ? "/sw.js" : "/index.html"),
+    ),
+  );
 }).listen(0, "127.0.0.1");
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -35,6 +39,11 @@ try {
   p.setDefaultTimeout(5000);
   await p.addInitScript(() => {
     window.alertLog = [];
+    window.links = [];
+    window.open = (...args) => {
+      window.links.push(args);
+      return null;
+    };
     window.Notification = class {
       static permission = "granted";
       static async requestPermission() {
@@ -83,6 +92,12 @@ try {
   await click("view0");
   await click("draft0");
   assert.match(await p.inputValue("textarea"), /45.00/);
+  assert.equal(
+    await p
+      .locator('[data-key="mail0"],[data-key="gmail0"],[data-key="whatsapp0"]')
+      .count(),
+    0,
+  );
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await click("copy");
   await p.getByText("Copied", { exact: true }).waitFor();
@@ -94,6 +109,79 @@ try {
   await submit();
   await click("view0");
   assert.match(await p.innerText("dialog"), /Awaiting reply/);
+  await click("close");
+  // Read an actual first-generation IndexedDB record, then upgrade on edit.
+  await p.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        let request = indexedDB.open("InvoiceChase");
+        request.onsuccess = () => {
+          let db = request.result,
+            tx = db.transaction("ledger", "readwrite"),
+            store = tx.objectStore("ledger"),
+            r = store.get("data");
+          r.onsuccess = () => {
+            const record = r.result;
+            record.data.version = 1;
+            delete record.data.settings.payment;
+            for (let k of ["email", "phone", "payment"])
+              delete record.data.rows[0][k];
+            store.put(record, "data");
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+      }),
+  );
+  await p.reload();
+  await click("view0");
+  assert.match(await p.innerText("dialog"), /Awaiting reply/);
+  await click("edit0");
+  assert.equal(await p.inputValue("[name=email]"), "");
+  const email = "demo+book@example.invalid",
+    phone = "+12025550123",
+    payment = "https://pay.example.invalid/test?a=1&b=2";
+  await fill("email", email);
+  await fill("phone", phone);
+  await fill("payment", "http://example.invalid");
+  await p.click("dialog .primary");
+  assert.match(await p.innerText("#error"), /HTTPS/);
+  await fill("payment", payment);
+  await submit();
+  await p.reload();
+  await click("view0");
+  await click("draft0");
+  assert.ok((await p.innerText(".address")).includes(email));
+  assert.ok((await p.innerText(".address")).includes(phone));
+  assert.ok((await p.inputValue("textarea")).includes(payment));
+  const text = "Edited &bcc=demo + 25% £ " + payment;
+  await fill("body", text);
+  for (let kind of ["mail", "gmail", "whatsapp"]) {
+    await click(kind + "0");
+    assert.match(await p.innerText("#feedback"), /unconfirmed.*Copy text/);
+    assert.ok(await p.locator("#feedback").isVisible());
+  }
+  let links = await p.evaluate(() => window.links);
+  assert.equal(links.length, 3);
+  for (let [i, [href, target, flags]] of links.entries()) {
+    assert.equal(target, "_blank");
+    assert.equal(flags, "noopener,noreferrer");
+    let url = new URL(href);
+    assert.equal(
+      url.protocol + url.host,
+      ["mailto:", "https:mail.google.com", "https:wa.me"][i],
+    );
+    assert.equal(url.searchParams.get(i === 2 ? "text" : "body"), text);
+  }
+  await key("Escape");
+  await click("view0");
+  assert.equal(
+    (await p.innerText("dialog")).match(/Awaiting reply/g).length,
+    1,
+  );
   await click("close");
   await click("files");
   const pending = p.waitForEvent("download");
@@ -108,6 +196,12 @@ try {
   const calendar = (await exportFile("ics")).toString();
   assert.match(calendar, /SUMMARY:Review follow-up/);
   assert.doesNotMatch(calendar, /X1|Awaiting reply/);
+  const accounting = (await exportFile("accounting")).toString();
+  assert.match(accounting, /Open balance/);
+  for (let v of [email, phone, payment]) {
+    assert.ok(!accounting.includes(v) && !calendar.includes(v));
+    assert.ok(backup.toString().includes(v));
+  }
   await click("close");
   async function remove() {
     await click("view0");
@@ -131,11 +225,15 @@ try {
   await click("close");
   await remove();
   await upload("backup.json", backup);
+  await click("view0");
+  await click("draft0");
+  assert.ok((await p.innerText(".address")).includes(email));
+  await click("close");
   await remove();
   const d = today();
   const fixture = (start, n) =>
     Buffer.from(
-      "number,client,amount,currency,issue,due,state,paid,settled,next\n" +
+      "number,client,amount,currency,issue,due,state,paid,settled,next,email,phone,payment\n" +
         Array.from({ length: n }, (_, j) => {
           let i = start + j,
             k = i % 6,
@@ -158,10 +256,17 @@ try {
             k === 3 ? 10000 : k === 4 ? amount : 0,
             k === 4 ? d : "",
             k === 1 ? shift(d, 1) : "",
+            i === 0 ? "books@example.invalid" : "",
+            i === 0 ? phone : "",
+            i === 0 ? "https://pay.example.invalid/IC-2401" : "",
           ].join(",");
         }).join("\n"),
     );
   await upload("demo.csv", fixture(0, 6));
+  await click("bucket2");
+  assert.equal(await p.locator(".row").count(), 1);
+  await p.selectOption("#filters [name=aging]", "All ages");
+  await p.selectOption("#filters [name=currency]", "All currencies");
   await p.evaluate(readFileSync("node_modules/axe-core/axe.min.js", "utf8"));
   async function axe() {
     const issues = await p.evaluate(async () =>
@@ -186,6 +291,15 @@ try {
     await axe();
     await click("view0");
     await click("draft0");
+    assert.ok(
+      await p.evaluate(
+        () =>
+          document.querySelector("dialog").scrollWidth <=
+          document.querySelector("dialog").clientWidth,
+      ),
+    );
+    if (width === 1280 && process.env.SHOTS)
+      await p.screenshot({ path: "docs/letter.png" });
     await axe();
     await key("Escape");
   }

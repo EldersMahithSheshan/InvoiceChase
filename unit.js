@@ -4,6 +4,9 @@ import ICAL from "ical.js";
 import * as m from "./src/model.js";
 const d = "2026-03-04";
 const x = {
+  email: "",
+  phone: "",
+  payment: "",
   client: "Test $&",
   number: "A",
   issue: "2026-03-01",
@@ -17,7 +20,7 @@ const x = {
   notes: '=1,"two"\nthree',
   log: [{ channel: "Phone", date: d, template: "Test", note: "yes" }],
 };
-const backup = { version: 1, rows: [x], settings: m.defaults };
+const backup = { version: 2, rows: [x], settings: m.defaults };
 test("calendar boundaries", () => {
   assert.deepEqual([-1, 0, 1, 30, 31, 60, 61, 90, 91].map(m.band), [
     "Current",
@@ -121,4 +124,114 @@ test("generic ICS parses and alerts deduplicate", () => {
   assert.ok(!m.shouldNotify([x], d, d));
   assert.ok(!m.shouldNotify([{ ...x, paid: x.amount }], d, ""));
   assert.ok(m.shouldNotify([{ ...x, due: "2026-03-10" }], d, ""));
+});
+const contact = {
+  ...x,
+  email: "books+test@example.invalid",
+  phone: "+12025550123",
+  payment: "https://pay.example.invalid/item?a=1&b=2",
+};
+test("v1 upgrade, settings fallback, invoice override and v2 exports", () => {
+  let { email, phone, payment, ...legacy } = x;
+  let { payment: unused, ...settings } = m.defaults;
+  const old = { version: 1, settings, rows: [legacy] };
+  assert.deepEqual(m.validate(old), backup);
+  assert.equal(old.version, 1);
+  const current = {
+    version: 2,
+    settings: { ...settings, payment: "https://example.invalid/pay" },
+    rows: [contact],
+  };
+  assert.deepEqual(m.validate(JSON.parse(JSON.stringify(current))), current);
+  assert.deepEqual(m.parse(m.csv(current.rows)), current.rows);
+  assert.ok(
+    m
+      .draft(x, d, current.settings, m.stage(0), "Warm")
+      .includes(current.settings.payment),
+  );
+  assert.ok(
+    m
+      .draft(contact, d, current.settings, m.stage(0), "Warm")
+      .includes(contact.payment),
+  );
+  for (let privateValue of [contact.email, contact.phone, contact.payment]) {
+    assert.ok(!m.calendar([contact]).includes(privateValue));
+    assert.ok(!m.accounting([contact], d).includes(privateValue));
+  }
+});
+test("unsafe destinations and header injection", () => {
+  for (let payment of [
+    "javascript:alert(1)",
+    "data:text/html,X",
+    "//example.invalid",
+    "http://example.invalid",
+    "https://user@example.invalid",
+    "https://",
+    "https://ex ample.invalid",
+  ]) {
+    assert.throws(() =>
+      m.validate({ ...backup, rows: [{ ...contact, payment }] }),
+    );
+    assert.throws(() =>
+      m.validate({ ...backup, settings: { ...m.defaults, payment } }),
+    );
+  }
+  for (let phone of [
+    "012345678",
+    "+012345678",
+    "+12345",
+    "+1234567890123456",
+    "+12025550123?text=x",
+    "123@foo.invalid",
+  ]) {
+    assert.throws(() => m.handoff("whatsapp", { ...contact, phone }, "x"));
+    assert.throws(() =>
+      m.validate({ ...backup, rows: [{ ...contact, phone }] }),
+    );
+  }
+  for (let email of [
+    "x@",
+    "a@b.invalid?bcc=test",
+    "x@a.invalid,b@c.invalid",
+    "x%0D@example.invalid",
+    "x@a.invalid\r\nBcc:test",
+  ]) {
+    assert.throws(() => m.handoff("mail", { ...contact, email }, "x"));
+    assert.throws(() =>
+      m.validate({ ...backup, rows: [{ ...contact, email }] }),
+    );
+  }
+  assert.throws(() =>
+    m.handoff("mail", { ...contact, number: "X\ncc:bad" }, "draft"),
+  );
+});
+test("finite handoff destinations preserve edited Unicode as one parameter", () => {
+  const body = "Hello &bcc=other #? 50% + £\n" + contact.payment;
+  for (let k of ["mail", "gmail", "whatsapp"]) {
+    let u = new URL(m.handoff(k, contact, body));
+    assert.equal(
+      u.searchParams
+        .get(k === "whatsapp" ? "text" : "body")
+        .replaceAll("\r", ""),
+      body,
+    );
+    assert.equal(u.searchParams.has("bcc"), false);
+    if (k === "mail")
+      assert.equal(decodeURIComponent(u.pathname), contact.email);
+    if (k === "gmail") assert.equal(u.searchParams.get("to"), contact.email);
+    if (k === "whatsapp") assert.equal(u.pathname, "/12025550123");
+  }
+});
+test("accounting balances and text protection", () => {
+  const out = m.accounting(
+    [
+      { ...contact, number: "=2+3", client: "  @abc" },
+      { ...contact, state: "Written off" },
+    ],
+    d,
+  );
+  assert.match(out, /"'=2\+3","'  @abc"/);
+  assert.match(out, /"100.01","20.02","79.99","0.00"/);
+  assert.match(out, /"20.02","0.00","79.99"/);
+  assert.doesNotMatch(out, /yes|three/);
 });
