@@ -215,7 +215,10 @@ try {
   await mobile.close();
   await p.goto(origin + "/InvoiceChase/");
   const click = async (k) => {
-      if (["files", "clients", "settings"].includes(k))
+      if (
+        ["files", "clients", "settings"].includes(k) &&
+        (await p.locator('[data-key="menu"]').isVisible())
+      )
         await p.click('[data-key="menu"]');
       if (k === "bucket2") await p.click("#aging summary");
       const root = (await p.locator("dialog[open]").count())
@@ -233,7 +236,10 @@ try {
     await p.waitForSelector("dialog", { state: "hidden" });
   };
   await p.waitForSelector("#new button");
-  for (let n = 0; n < 2; n++) await key("Tab");
+  await p.evaluate(readFileSync("node_modules/axe-core/axe.min.js", "utf8"));
+  await axe();
+  if (process.env.SHOTS) await p.screenshot({ path: "docs/empty.png" });
+  for (let n = 0; n < 4; n++) await key("Tab");
   assert.equal(
     await p.evaluate(() => document.activeElement.dataset.key),
     "add",
@@ -245,6 +251,18 @@ try {
   );
   await key("Enter");
   assert.equal(await p.evaluate(() => document.activeElement.id), "title");
+  await axe();
+  const fields = await p
+    .locator("dialog input:visible")
+    .evaluateAll((nodes) =>
+      nodes.map((el) => el.getBoundingClientRect().toJSON()),
+    );
+  assert.equal(fields.length, 5);
+  assert.equal(fields[0].top, fields[1].top);
+  assert.equal(fields[2].top, fields[3].top);
+  assert.equal(fields[1].left - fields[0].right, 16);
+  assert.equal(fields[4].right, fields[3].right);
+  if (process.env.SHOTS) await p.screenshot({ path: "docs/add.png" });
   await key("Tab");
   await key("Tab");
   for (let v of ["<img src=x>", "X1"]) {
@@ -457,6 +475,58 @@ try {
     await p.evaluate(() => scrollTo(0, 0));
     await p.mouse.move(1, 1);
     await p.evaluate(() => document.activeElement.blur());
+    const audit = await p.evaluate(() => {
+      const rect = (selector, parent = document) =>
+        parent.querySelector(selector).getBoundingClientRect();
+      const layout = [".top", ".hero", ".overview", ".register"].map((s) =>
+        rect(s),
+      );
+      const base = layout[0];
+      const rows = [...document.querySelectorAll(".entry")];
+      const targets = [
+        ...document.querySelectorAll("main button,main summary,.top button"),
+      ].filter((x) => x.checkVisibility());
+      const deviations = layout.flatMap((r) => [
+        r.left - base.left,
+        r.right - base.right,
+      ]);
+      if (innerWidth >= 720) {
+        deviations.push(
+          rect(".totals div strong").top - rect(".totals div+div strong").top,
+        );
+        for (let row of rows) {
+          const columns = [
+            [".row span:first-child", 1, "left"],
+            [".state", 3, "left"],
+            [".balance b", 4, "right"],
+          ];
+          if (innerWidth >= 1000) columns.push([".due", 2, "left"]);
+          for (let [sel, i, edge] of columns)
+            deviations.push(
+              rect(sel, row)[edge] -
+                rect(".columns span:nth-child(" + i + ")")[edge],
+            );
+          deviations.push(
+            rect(".detail,.closed-action", row).right -
+              rect(".columns span:last-child").right,
+          );
+        }
+      }
+      return {
+        width: base.width,
+        margin: base.left,
+        maxDrift: Math.max(...deviations.map(Math.abs)),
+        heights: rows.map((r) => r.offsetHeight),
+        small: targets.filter((x) => x.offsetWidth < 44 || x.offsetHeight < 44)
+          .length,
+      };
+    });
+    console.log(width, audit);
+    assert.ok(audit.maxDrift <= 1);
+    assert.equal(audit.small, 0);
+    if (width >= 720) assert.equal(new Set(audit.heights).size, 1);
+    if (width === 768 && process.env.SHOTS)
+      await p.screenshot({ path: "docs/tablet.png" });
     if (width !== 768 && process.env.SHOTS)
       await p.screenshot({
         path: "docs/" + (width === 360 ? "mobile" : "desktop") + ".png",

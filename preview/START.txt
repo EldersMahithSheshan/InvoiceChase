@@ -8,7 +8,7 @@ InvoiceChase - private Windows preview
    use Copy text only. Email, Gmail and WhatsApp can share content with
    external handlers before sending. Do not use live handoffs for QA.
 5. Close the draft. Use Details to check history or record a payment.
-   Use Menu > Import & export > Backup JSON before removing or moving files.
+   Use Import & export > Backup JSON before removing or moving files.
    Storage and clipboard behavior vary. If blocked, leave policies intact
    and record the browser version and message. The HTML works on its own.
    Service worker caching is for localhost and HTTPS.

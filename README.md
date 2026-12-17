@@ -2,9 +2,11 @@
 
 A private receivables ledger for freelancers and small studios. See what is late, write a reminder in your own voice and keep a record of the conversation. Everything runs in the browser.
 
-<img src="docs/desktop.png" width="73%" alt="Desktop InvoiceChase showing outstanding and overdue LKR totals, the next reminder and six synthetic invoices"> <img src="docs/mobile.png" width="24%" alt="Single-column mobile view with Add invoice, the next Fable Print reminder and invoice actions">
+<img src="docs/desktop.png" width="73%" alt="Desktop invoice register with aligned due dates, statuses and LKR amounts under the next reminder"> <img src="docs/mobile.png" width="24%" alt="360 px mobile view with a single Add invoice action and synthetic Fable Print reminder">
 
 [Windows preview](preview/InvoiceChase-Windows.zip) · [Validation and phone checklist](docs/validation.md) · [MIT licence](LICENSE)
+
+[Empty ledger](docs/empty.png) · [Add invoice](docs/add.png) · [Tablet view](docs/tablet.png)
 
 ## Try the ledger
 
@@ -14,7 +16,7 @@ Extract the ZIP and open **index.html** in current Edge or Chrome. No installati
 2. Save and select an open invoice. Choose the tone, review the recipient and edit the message. Choose a draft method or copy the text. The app never sends a message.
 3. After making contact, expand **Invoice details & follow-up** to record it. Use **Details** on the invoice list to edit payments or see history. Enter cumulative receipts in **Total paid so far** and check the final settlement date.
 
-**Menu** contains Clients, Settings and Import & export. Settings controls default currency, net terms, cadence, business name and sign-off. Clients groups exact client names. **Search & filter** narrows the list without changing the dashboard totals. **Aging & due this week** shows balances by age. Select a band to filter by currency and age.
+The desktop header contains **Clients**, **Import & export** and **Settings**. On phones, open **Menu** for these controls. Settings controls default currency, net terms, cadence, business name and sign-off. Clients groups exact client names. **Search & filter** narrows the list without changing the dashboard totals. **Aging & due this week** shows balances by age. Select a band to filter by currency and age.
 
 The next reminder uses the earliest scheduled follow-up among unpaid sent invoices, using the due date for invoices without a schedule. Suggested templates change before the deadline, on the day, then at 1, 7, 14 and 30 days late. Formal drafts are not legal advice. No payment outcome is guaranteed.
 

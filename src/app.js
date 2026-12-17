@@ -30,12 +30,13 @@ const esc = (v) =>
     .replaceAll("<", "&lt;")
     .replaceAll('"', "&quot;")
     .replaceAll(">", "&gt;");
-const btn = (key, label, cls = "") =>
+const btn = (key, label, cls = "", icon = "") =>
   '<button type="button" class="' +
   cls +
   '" data-key="' +
   key +
   '">' +
+  icon +
   esc(label) +
   "</button>";
 const field = (key, label, v = "", type = "text", attrs = "") =>
@@ -94,7 +95,34 @@ request.onsuccess = () => {
       data = validate(
         record?.data || { version: 2, settings: defaults, rows: [] },
       );
-      $("actions").innerHTML = btn("menu", "Menu");
+      const navIcon = (key, label, path) =>
+        btn(
+          key,
+          label,
+          "",
+          '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+            path +
+            '"/></svg>',
+        );
+      $("actions").innerHTML =
+        btn("menu", "Menu") +
+        '<div class="desktop-nav">' +
+        navIcon(
+          "clients",
+          "Clients",
+          "M3 21v-2a6 6 0 0 1 12 0v2M9 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M16 4a3 3 0 0 1 0 6M17 14q5 1 4 7",
+        ) +
+        navIcon(
+          "files",
+          "Import & export",
+          "M7 20V4L3 8M7 4l4 4m6-4v16l-4-4m4 4 4-4",
+        ) +
+        navIcon(
+          "settings",
+          "Settings",
+          "M3 7h3m6 0h9M3 17h9m6 0h3M9 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6m6 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+        ) +
+        "</div>";
       $("new").innerHTML = btn("add", "+ Add invoice", "primary");
       $("filters").innerHTML =
         field(
@@ -277,13 +305,13 @@ function render(refreshTotals = true) {
           s === "Paid" ? cents(x.amount) : balance(x),
           x.currency,
         );
-        return `<div class="entry"><button class="row" data-key="${open ? "draft" : "view"}${i}"><span><b>${esc(x.client)}</b><small>${esc(x.number)}${open && cents(x.paid) ? " · Partial" : ""}</small></span><span><b>${value}</b><small class="${open && n > 0 ? "late" : ""}">${label}</small></span>${open ? '<span class="intent">Draft reminder</span>' : ""}</button>${open ? btn("view" + i, "Details", "detail") : ""}</div>`;
+        return `<div class="entry"><button class="row" data-key="${open ? "draft" : "view"}${i}"><span><b>${esc(x.client)}</b><small>${esc(x.number)}${open && cents(x.paid) ? (n >= 0 ? " · Partial" : '<i class="mobile-partial"> · Partial</i>') : ""}</small></span><span class="due">${x.due}</span><span class="balance"><b>${value}</b><small class="${open && n > 0 ? "late" : ""}">${label}</small></span><span class="state"><small class="${open && n > 0 ? "late" : ""}">${open && n < 0 ? s : label}</small>${open && n < 0 ? '<small class="tablet-date">' + label + "</small>" : ""}</span>${open ? '<span class="intent">Draft reminder</span>' : '<span class="closed-action">Details</span>'}</button>${open ? btn("view" + i, "Details", "detail") : ""}</div>`;
       })
       .join("") ||
     (rows.length
       ? "<p>No matching invoices. Try a different search.</p>" +
         btn("reset", "Clear filters")
-      : '<div class="empty"><h2>Track your first invoice</h2><p>Add a client, invoice number and amount. You can review a reminder before sharing it.</p></div>');
+      : '<div class="empty"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21ZM8 8h8M8 12h5"/></svg><h2>Track your first invoice</h2><p>Add a client, invoice number and amount. You can review a reminder before sharing it.</p></div>');
   $("pages").innerHTML =
     (page ? btn("prev", "Previous") : "") +
     ((page + 1) * 12 < result.length ? btn("more", "Next page") : "");
@@ -689,7 +717,9 @@ document.onclick = async (e) => {
       case "filter": {
         const filters = $("filters");
         filters.hidden = !filters.hidden;
-        e.target.setAttribute("aria-expanded", String(!filters.hidden));
+        e.target
+          .closest("button")
+          .setAttribute("aria-expanded", String(!filters.hidden));
         if (!filters.hidden) filters.elements.q.focus();
         return;
       }
