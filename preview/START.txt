@@ -1,0 +1,14 @@
+InvoiceChase - private Windows preview
+
+1. Extract the full ZIP to a new folder. No server, account or install.
+2. Double-click index.html in current Edge or Chrome. Use synthetic data only.
+3. Choose Add invoice. Enter Fable Print, TEST-1, 5000 and books@example.invalid.
+   Keep the suggested due date. Save invoice. Reload to check persistence.
+4. Select the invoice. Pick a tone, check the recipient and message, then
+   use Copy text only. Email, Gmail and WhatsApp can share content with
+   external handlers before sending. Do not use live handoffs for QA.
+5. Close the draft. Use Details to check history or record a payment.
+   Use Import & export > Backup JSON before removing or moving files.
+   Storage and clipboard behavior vary. If blocked, leave policies intact
+   and record the browser version and message. The HTML works on its own.
+   Service worker caching is for localhost and HTTPS.
