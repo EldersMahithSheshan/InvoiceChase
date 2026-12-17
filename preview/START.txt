@@ -1,0 +1,11 @@
+InvoiceChase • Windows private preview
+
+1. Extract the entire ZIP to a new folder. No install, account or server.
+2. Double-click index.html using current Edge or Chrome. Use synthetic data.
+3. Add invoice TEST-1 for Fable Print, LKR 5000. Reload in the same tab.
+4. If the invoice persists, edit paid to 1000. Compose and inspect the
+   LKR 4,000.00 reminder. Close it without sending. Check chase history.
+5. Back up via Import & export > Backup JSON before moving or removing files.
+   Local-file storage and clipboard permissions vary by browser. If blocked,
+   leave policies intact and report the browser, version and message.
+   The worker is for HTTP localhost or HTTPS only. This HTML is self-contained.
