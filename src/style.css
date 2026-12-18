@@ -768,3 +768,143 @@ textarea {
     margin-top: 4px;
   }
 }
+
+/* Keep related currency balances together and reserve room for the largest rows. */
+.totals div,
+.balance,
+.row span:first-child,
+.row span:first-child b,
+#next b {
+  min-width: 0;
+}
+.totals + .totals {
+  border-top: 1px solid var(--line);
+}
+.balance b,
+.totals strong {
+  font-variant-numeric: tabular-nums lining-nums;
+  word-break: normal;
+}
+#form #error {
+  grid-column: 1/-1;
+}
+#form:has([name="body"]) .address {
+  border-left: 3px solid var(--accent);
+  background: var(--soft);
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+}
+#form:has([name="body"]) textarea {
+  field-sizing: content;
+  min-height: 10rem;
+  max-height: 40dvh;
+  line-height: 1.55;
+}
+#form:has([name="body"]) details + details {
+  margin-top: -12px;
+}
+#form:has([name="body"]) details button {
+  margin: 4px 0 8px;
+}
+dialog:has([name="body"]) {
+  width: min(664px, 100% - 16px);
+}
+dialog button,
+dialog summary {
+  overflow-wrap: anywhere;
+}
+#notice:not(:empty) {
+  font-weight: 600;
+  color: var(--accent);
+}
+.row:focus-visible {
+  outline-offset: -3px;
+}
+@media (min-width: 720px) {
+  .overview:has(#metrics .totals + .totals) {
+    align-items: start;
+  }
+  .overview:has(#metrics .totals + .totals) #next {
+    margin: 16px;
+  }
+  .row .balance b {
+    font-weight: 650;
+    letter-spacing: -0.3px;
+  }
+  .row span:first-child b {
+    line-height: 1.35;
+  }
+  .entry .detail {
+    padding-left: 8px;
+  }
+}
+@media (min-width: 720px) and (max-width: 1099px) {
+  .overview:has(#metrics:not(:empty)) {
+    display: block;
+  }
+  #next:not(:empty),
+  .overview:has(#metrics .totals + .totals) #next {
+    margin: 0 16px 16px;
+  }
+  #next button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+  }
+  #next span:last-child {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .row .balance b {
+    font-size: 14px;
+  }
+}
+@media (min-width: 720px) and (max-width: 999px) {
+  body {
+    --tracks: minmax(0, 1fr) 124px 150px 192px;
+  }
+}
+@media (max-width: 719.99px) {
+  .totals {
+    padding: 12px 0;
+    margin: 0;
+  }
+  .totals:first-child {
+    padding-top: 0;
+  }
+  .totals div + div {
+    justify-content: space-between;
+  }
+  .totals strong {
+    font-size: clamp(22px, 7vw, 28px);
+  }
+  #next:not(:empty) {
+    margin-top: 8px;
+  }
+  #tools header {
+    margin-top: 8px;
+  }
+  .row span:first-child b {
+    line-height: 1.4;
+  }
+  .row .intent {
+    padding-right: 84px;
+  }
+  .row .late {
+    background: var(--soft);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .row span.balance {
+    align-items: center;
+  }
+  .row span.balance b {
+    font-size: 16px;
+  }
+  .entry {
+    padding-inline: 0;
+  }
+  .detail {
+    right: 0;
+  }
+}

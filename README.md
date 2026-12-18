@@ -4,13 +4,13 @@ A private receivables ledger for freelancers and small studios. See what is late
 
 <img src="docs/desktop.png" width="73%" alt="Desktop invoice register with aligned due dates, statuses and LKR amounts under the next reminder"> <img src="docs/mobile.png" width="24%" alt="360 px mobile view with a single Add invoice action and synthetic Fable Print reminder">
 
-[Windows preview](preview/InvoiceChase-Windows.zip) · [Validation and phone checklist](docs/validation.md) · [MIT licence](LICENSE)
+[Candidate Windows preview](pilot/InvoiceChase-candidate.zip) · [Validation and phone checklist](docs/validation.md) · [MIT licence](LICENSE)
 
 [Empty ledger](docs/empty.png) · [Add invoice](docs/add.png) · [Tablet view](docs/tablet.png)
 
 ## Try the ledger
 
-Extract the ZIP and open **index.html** in current Edge or Chrome. No installation is required. Use synthetic records for preview testing. Browser policies can restrict local files. Read [START.txt](preview/START.txt) before relying on persistence.
+Extract the ZIP and open **index.html** in current Edge or Chrome. No installation is required. Use synthetic records for preview testing. Browser policies can restrict local files. Read [START.txt](pilot/START.txt) before relying on persistence.
 
 1. Choose **Add invoice**. Enter a client, invoice number and amount. Check the suggested due date and add an email if you want email drafts. Currency, status and issue date appear below the five fields. Open **Currency, dates, payments & more** to change them, add a phone or record an older invoice.
 2. Save and select an open invoice. Choose the tone, review the recipient and edit the message. Choose a draft method or copy the text. The app never sends a message.
@@ -26,7 +26,7 @@ The next reminder uses the earliest scheduled follow-up among unpaid sent invoic
 
 Enter optional contact details on each invoice. Email accepts a single address with a simple ASCII mailbox. Use an international phone number with a leading plus and 8–15 digits, without spaces. These checks cover syntax only. Verify the intended recipient each time. Email enables mailto and Gmail drafts. Phone enables WhatsApp.
 
-Paste a trusted HTTPS payment URL in **Settings** or on an invoice. The invoice value takes precedence. Blank invoice links inherit the business default. The draft shows the source and full text for review. Remove the link from the editable draft when unnecessary. Changing tone or template rebuilds the draft. InvoiceChase never fetches the link, generates a payment URL or processes money.
+Paste a trusted HTTPS payment URL in **Settings** or on an invoice. The invoice value takes precedence. Blank invoice links inherit the business default. The draft shows the source and full text for review. Remove the link from the editable draft when unnecessary. Changing tone or template rebuilds the draft. If you edited the wording, you can cancel to keep it. InvoiceChase never fetches the link, generates a payment URL or processes money.
 
 ## Counting rules
 
@@ -68,4 +68,6 @@ npm test
 
 The static output in **dist/** uses relative paths, hash-based CSP and a build-specific service worker. It is ready for an HTTPS static host at **/InvoiceChase/** with its trailing slash, without a backend. Keep the files together and serve sw.js as JavaScript. No hosting or deployment is configured. Offline reload requires a successful first load and worker activation. Close older tabs to pick up an updated worker.
 
-The build bundles Papa Parse under its included MIT notice. Copyright © 2026 Mahith Sheshan.
+See the [design system](DESIGN.md) for layout and accessibility decisions. The build includes the Papa Parse MIT notice.
+
+MIT © 2026 Mahith Sheshan.

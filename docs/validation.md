@@ -21,13 +21,13 @@ Eight scripted taps through the draft request, including four field-focus taps, 
 
 ## Visual review
 
-The desktop header, overview and register share a common left and right edge. CertWatch’s desktop reference informed the navigation hierarchy and alignment. InvoiceChase retains violet accents, separate currency totals, the next reminder and direct access to editable drafts. The tablet layout places future due dates below the status. Phones keep a single column and the compact Menu.
+The desktop header, overview and register share a common left and right edge. CertWatch’s desktop reference informed the navigation hierarchy and alignment. InvoiceChase retains violet accents, separate currency totals, the next reminder and direct access to editable drafts. The tablet layout places future due dates below the status and the next reminder below both currency totals. Phones keep a single column and the compact Menu.
 
 | CSS viewport | Content width | Side margins | Audit of six synthetic records |
 | --- | --- | --- | --- |
 | 1280 | 1120 px | 80 px | All rows 77 px high. Largest measured alignment difference below 0.02 px. |
 | 768 | 704 px | 32 px | All rows 77 px high. Visible column edges matched their labels. |
-| 360 | 328 px | 16 px | Open rows 129 px, paid row 89 px. No horizontal overflow. |
+| 360 | 328 px | 16 px | Open rows 127–128 px, paid row 87 px. No horizontal overflow. |
 
 The desktop test compares the client, date, status, amount and action edges with their column labels and checks the top edges of the two total amounts. The add form has two aligned pairs, a 16 px column gap and a full-width email field. The dashboard target-size check covers all three widths. Layout measurements describe the synthetic fixture. Longer client names can wrap.
 
@@ -42,17 +42,17 @@ Run the README commands from the candidate checkout. Set SHOTS=1 to regenerate s
 | Build | Node 24.22.3, locked dependencies, bundled HTML plus scoped worker |
 | Unit | Nine groups cover calendar rollover and leap day, aging boundaries, statuses, weekly cutoff, integer balances, mixed currencies, malformed imports, round trips, tones and placeholders, ICS parsing and alert eligibility, v1 migration, recipient validation, link precedence, URL encoding, accounting fields and privacy |
 | Chromium 156.0.8078.79 | Keyboard Tab and Enter creation, escaped markup, payment edit, copy without a chase, explicit log, deletion, CSV and JSON downloads and imports, generic calendar, client history, settings and simulated opt-in alerts across saves and reload. Inserted a v1 IndexedDB record, upgraded on edit, rejected HTTP, checked missing recipient controls and restored v2 contacts. Mocked window.open for mailto, Gmail and WhatsApp and checked destinations, Unicode text, visible fallback and unchanged history. |
-| Accessibility | 16 axe scans returned zero violations, including contrast. Two covered desktop empty and add states. Six covered dashboard and composer at 360, 768 and 1280 CSS pixels. Eight at 360 covered empty, add, optional fields, reminder, menu, data tools, settings and mixed balances. No horizontal overflow or visible controls below 44 × 44 CSS px in the eight mobile checks. Verified Tab focus outline, dialog heading focus, Enter submission and Escape focus return. Automated checks do not certify full WCAG compliance. |
+| Accessibility | 16 core and 6 additional stress-layout axe scans returned zero violations, including contrast. Two covered desktop empty and add states. Six covered dashboard and composer at 360, 768 and 1280 CSS pixels. Eight at 360 covered empty, add, optional fields, reminder, menu, data tools, settings and mixed balances. No horizontal overflow or visible controls below 44 × 44 CSS px in the eight mobile checks. Verified Tab focus outline, dialog heading focus, Enter submission and Escape focus return. Automated checks do not certify full WCAG compliance. |
 | Network | Playwright observed no outside requests. The local server received /InvoiceChase/, sw.js and index.html only. Reload with networking disabled restored 500 records. External handoffs were intercepted before navigation. No real account, provider or payment URL was used. |
-| First load | Fresh 360 px loopback context, unthrottled and uncalibrated. One run measured 150.9 ms to load event, 167.4 ms to local ledger ready, 168 ms to first contentful paint and zero initial layout shift through that sample. |
-| Full render | Uncalibrated Chromium CDP 4× CPU slowdown. Five offline reloads with 500 invoices measured 37, 31.1, 28, 39 and 32 ms. Timing starts after storage read and validation and includes aggregation, filtering, sorting, 12 visible rows and synchronous forced layout. Excludes GPU presentation. |
-| Search | Same CPU setting. 21 alternating search events through layout. Median 17.8 ms, p95 29.1 ms, maximum 36.4 ms. Filtering reuses whole-ledger totals. |
+| First load | Fresh 360 px loopback context, unthrottled and uncalibrated. One run measured 108 ms to load event, 131.2 ms to local ledger ready, 136 ms to first contentful paint and zero initial layout shift through that sample. |
+| Full render | Uncalibrated Chromium CDP 4× CPU slowdown. Five offline reloads with 500 invoices measured 26.8, 26.8, 24, 29.1 and 23.2 ms. Timing starts after storage read and validation and includes aggregation, filtering, sorting, 12 visible rows and synchronous forced layout. Excludes GPU presentation. |
+| Search | Same CPU setting. 21 alternating search events through layout. Median 11.4 ms, p95 12.8 ms, maximum 14.1 ms. Filtering reuses whole-ledger totals. |
 | Scans | scan.js verifies project and bundled notices, lockfile licence allowlist and common credential signatures. Pattern checks cannot rule out all secrets. |
 | CI | Pending. checks.yml.disabled is inert outside .github/workflows. No billing changes or hosted runs. |
 
 ## Artifact integrity
 
-The private preview ZIP includes the build, notices and START.txt. Compare unpacked index.html and sw.js with a fresh build using cmp. HTML SHA-256 is `10af82d1864757198221b5ef92eaa718d7aab91371789c1ef90349f0c8c71666`. ZIP SHA-256 is `1c1099ec62d608ccad8b074385009577b4c18f88bb3155204577a2bb6920b050`.
+The private preview ZIP includes the build, notices and START.txt. Compare unpacked index.html and sw.js with a fresh build using cmp. HTML SHA-256 is `6e1e99a03b7f51d223d962190556c16f8bc4f283cc0c6d931ddefd78bf381723`. ZIP SHA-256 is `05ea809dfb89c08443563060360bba9b06c41186a0d50b50c1505ee37aa3fd96`.
 
 Managed Linux Chromium blocked direct file navigation with ERR_BLOCKED_BY_ADMINISTRATOR. After a clean rebuild both HTML and worker matched byte for byte. The browser suite served the extracted ZIP via loopback using BUILD_DIR set to its extracted directory. Windows double-click, real phones, actual notifications, screen readers and native mail and calendar handlers, real clipboard permissions and external app behavior remain unverified.
 

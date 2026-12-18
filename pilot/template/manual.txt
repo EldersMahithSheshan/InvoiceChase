@@ -1,0 +1,10 @@
+Manual Node example only. Review project script definitions first.
+git status --short --branch
+git rev-parse HEAD
+npm ls --depth=0
+npm run build
+npm test
+git diff --check
+Compare extracted package bytes with the build. Repeat browser tests against that package.
+Record keyboard, responsive, axe, performance, offline, outbound traffic, input validation,
+licence, dependency advisory and secret checks. Do not activate CI implicitly.

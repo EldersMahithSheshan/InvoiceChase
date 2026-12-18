@@ -1,0 +1,8 @@
+InvoiceChase private candidate
+Extract to a new folder. Open index.html in a fresh Edge or Chrome profile.
+Use synthetic data only. Never import real records or contact anyone.
+Add TEST-1 for Fable Print, LKR 5000. Use books@example.invalid.
+Save, reload, select the invoice, change tone and review. Test Copy text only.
+Do not open external handlers. Check Details for payments and history.
+If file navigation or storage is blocked, keep policies intact and report it.
+This preview is separate from the original owner package.

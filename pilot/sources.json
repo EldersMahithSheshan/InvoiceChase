@@ -1,0 +1,17 @@
+{
+ "base":"c48ddbc88778cb241b68ca94a9fe2ec6618b10aa",
+ "scope":"MUSE-OP15-P004-001, issue 4 and owner directive Dec 18",
+ "source":"https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md",
+ "license":"MIT, Copyright 2025 Vercel Labs, LICENSE checked at same SHA",
+ "use":"Read-only critique of focus, forms, wrapping, numeric typography and motion. No vendored content or execution.",
+ "installedSkills":[],
+ "discovery":"No matching toolkit skills in available Codex catalog. Local checklist and scripts are ordinary repository files, not discovered skills.",
+ "skipped":{
+  "vercel-labs/agent-skills":"No approved immutable installer revision. Avoid live instruction loading.",
+  "pbakaus/impeccable":"No supplied reviewed immutable self-contained revision. Did not fetch mutable commands or run hooks.",
+  "UI UX Pro Max, Anthropic Frontend Design, OpenAI Build Web Apps, Superpowers":"No additional gap requiring scaffolding, orchestration or design packages.",
+  "React components":"Native JavaScript product"
+ },
+ "existingOnly":{"axe-core":"4.14.1","playwright-core":"1.66.0","esbuild":"0.28.2","ical.js":"2.2.1","papaparse":"5.7.2","prettier":"3.10.3"},
+ "approval":"Existing lockfile only. No new installs, API service or global changes. Future installs require official source, licence, immutable revision, instructions, scripts, dependency and advisory review, permissions, network and cost checks."
+}

@@ -30,11 +30,12 @@ const esc = (v) =>
     .replaceAll("<", "&lt;")
     .replaceAll('"', "&quot;")
     .replaceAll(">", "&gt;");
-const btn = (key, label, cls = "", icon = "") =>
+const btn = (key, label, cls = "", icon = "", context = "") =>
   '<button type="button" class="' +
   cls +
   '" data-key="' +
   key +
+  (context ? '" aria-label="' + esc(label + " for " + context) : "") +
   '">' +
   icon +
   esc(label) +
@@ -198,7 +199,7 @@ function commit(next) {
     render();
     if (document.activeElement === document.body)
       document.querySelector("[data-key=add]").focus();
-    $("notice").textContent = "Saved locally";
+    $("notice").textContent = "Changes saved";
     notify();
   };
 }
@@ -231,7 +232,7 @@ function render(refreshTotals = true) {
       groups
         .map(
           ([c, g]) =>
-            `<section class="totals"><div>Outstanding<strong>${money(g.total, c)}</strong></div><div>Overdue (${g.count})<strong>${money(g.late, c)}</strong></div></section>`,
+            `<section class="totals"><div>Outstanding<strong>${money(g.total, c)}</strong></div><div>Overdue · ${g.count}<strong>${money(g.late, c)}</strong></div></section>`,
         )
         .join("") || (rows.length ? "<p>No outstanding invoices.</p>" : "");
     const next = rows.reduce(
@@ -305,7 +306,7 @@ function render(refreshTotals = true) {
           s === "Paid" ? cents(x.amount) : balance(x),
           x.currency,
         );
-        return `<div class="entry"><button class="row" data-key="${open ? "draft" : "view"}${i}"><span><b>${esc(x.client)}</b><small>${esc(x.number)}${open && cents(x.paid) ? (n >= 0 ? " · Partial" : '<i class="mobile-partial"> · Partial</i>') : ""}</small></span><span class="due">${x.due}</span><span class="balance"><b>${value}</b><small class="${open && n > 0 ? "late" : ""}">${label}</small></span><span class="state"><small class="${open && n > 0 ? "late" : ""}">${open && n < 0 ? s : label}</small>${open && n < 0 ? '<small class="tablet-date">' + label + "</small>" : ""}</span>${open ? '<span class="intent">Draft reminder</span>' : '<span class="closed-action">Details</span>'}</button>${open ? btn("view" + i, "Details", "detail") : ""}</div>`;
+        return `<div class="entry"><button class="row" data-key="${open ? "draft" : "view"}${i}"><span><b>${esc(x.client)}</b><small>${esc(x.number)}${open && cents(x.paid) ? (n >= 0 ? " · Partial" : '<i class="mobile-partial"> · Partial</i>') : ""}</small></span><span class="due">${x.due}</span><span class="balance"><b>${value}</b><small class="${open && n > 0 ? "late" : ""}">${label}</small></span><span class="state"><small class="${open && n > 0 ? "late" : ""}">${open && n < 0 ? s : label}</small>${open && n < 0 ? '<small class="tablet-date">' + label + "</small>" : ""}</span>${open ? '<span class="intent">Draft reminder</span>' : '<span class="closed-action">Details</span>'}</button>${open ? btn("view" + i, "Details", "detail", "", x.client + " " + x.number) : ""}</div>`;
       })
       .join("") ||
     (rows.length
@@ -319,6 +320,11 @@ function render(refreshTotals = true) {
 function fail(e) {
   const node = $(modal.open ? "error" : "notice");
   node.textContent = e.message || e;
+  if (modal.open && ["number", "issue"].includes(document.activeElement.name)) {
+    const input = document.activeElement;
+    input.setAttribute("aria-describedby", "error");
+    input.closest("label").after(node);
+  }
   node.scrollIntoView({ block: "nearest" });
 }
 function show(title, body, submit, action) {
@@ -413,6 +419,16 @@ function edit(i, x) {
       "</details>",
     "Save invoice",
     (v) => {
+      if (
+        data.rows.some(
+          (r, index) =>
+            index !== i &&
+            r.number.trim().toLowerCase() === v.number.trim().toLowerCase(),
+        )
+      ) {
+        get("number").focus();
+        throw Error("Invoice number already used. Enter a different number.");
+      }
       if (v.due < v.issue) {
         $("optional").open = true;
         get("issue").focus();
@@ -507,7 +523,7 @@ function compose(x, i) {
           (x.payment ? "invoice" : "business") +
           " payment link in the message before sharing.</p>"
         : "") +
-      "<p>The selected app receives the recipient and draft, including links. Email adds the invoice subject. Copy uses your clipboard. Nothing is sent or logged automatically.</p>" +
+      "<p>Your chosen app receives the recipient and draft, including links. Email adds the invoice subject. Copy uses your clipboard. No automatic sending or logging.</p>" +
       '<div id="feedback" role="status"></div><div class="methods">' +
       (x.email
         ? btn("mail" + i, "Email", "primary") + btn("gmail" + i, "Gmail")
@@ -540,8 +556,23 @@ function compose(x, i) {
   get("body").oninput = () => {
     $("feedback").textContent = "";
   };
-  get("stage").onchange = get("tone").onchange = refresh;
-  refresh();
+  let previous, generated;
+  function regenerate() {
+    if (
+      previous &&
+      get("body").value !== generated &&
+      !confirm("Replace your edits with a new draft?")
+    ) {
+      get("tone").value = previous.tone;
+      get("stage").value = previous.stage;
+      return;
+    }
+    refresh();
+    previous = { tone: get("tone").value, stage: get("stage").value };
+    generated = get("body").value;
+  }
+  get("stage").onchange = get("tone").onchange = regenerate;
+  regenerate();
 }
 function download(ext, str, prefix = "") {
   let a = document.createElement("a");
@@ -571,9 +602,10 @@ function files() {
         'accept=".csv,.json"',
       ),
   );
-  get("file").onchange = async (e) => {
+  get("file").onchange = async (event) => {
+    const picker = event.target;
     try {
-      let f = e.target.files[0];
+      let f = picker.files[0];
       if (!f || f.size > 16000000) throw Error("Choose a smaller file");
       let text = await f.text(),
         replace = /\.json$/i.test(f.name),
@@ -581,7 +613,7 @@ function files() {
       let next = validate(
         replace ? JSON.parse(text) : { ...data, rows: [...data.rows, ...rows] },
       );
-      if (!modal.open || !e.target.isConnected) return;
+      if (!modal.open || !picker.isConnected) return;
       if (replace) rows = next.rows;
       show(
         "Review " + rows.length + " invoices",
@@ -615,7 +647,15 @@ function files() {
         () => commit(next),
       );
     } catch (e) {
-      fail(e);
+      if (!modal.open || !picker.isConnected) return;
+      picker.value = "";
+      fail(
+        e instanceof SyntaxError ||
+          e instanceof TypeError ||
+          e instanceof RangeError
+          ? "This file is incomplete or has an invalid format. Select a valid CSV or InvoiceChase JSON backup. No invoices were changed."
+          : e,
+      );
     }
   };
 }
