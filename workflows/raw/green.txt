@@ -1,0 +1,23 @@
+manual 0
+missing row 1
+duplicate 1
+partial 1
+blocked 1
+unknown 1
+verification absent 1
+wrong digest 1
+missing proof 1
+out of root 1
+false native 1
+manual claiming invocation 1
+unsupported exclusion 1
+documented exclusion 0
+✔ synthetic contract only — template workflow decisions (1050.039135ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1173.9428

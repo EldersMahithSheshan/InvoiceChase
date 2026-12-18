@@ -1,0 +1,46 @@
+## UI Pro Max Stack Guidelines
+**Stack:** html-tailwind | **Query:** responsive layout forms
+**Source:** stacks/html-tailwind.csv | **Found:** 3 results
+
+### Result 1
+- **Category:** Layout
+- **Guideline:** Responsive padding
+- **Description:** Adjust padding for different screen sizes
+- **Do:** px-4 md:px-6 lg:px-8
+- **Don't:** Same padding all sizes
+- **Code Good:** px-4 sm:px-6 lg:px-8
+- **Code Bad:** px-8 (same all sizes)
+- **Severity:** Medium
+- **Docs URL:** 
+- **Applies To:** html-tailwind 4.3
+- **Status:** active
+- **Verified At:** 2026-08-13
+
+### Result 2
+- **Category:** Images
+- **Guideline:** Responsive image layout
+- **Description:** Adjust image sizing and placement mobile-first with breakpoint variants
+- **Do:** w-full md:w-1/2
+- **Don't:** Use a fixed desktop width at every viewport
+- **Code Good:** w-full md:max-w-xl
+- **Code Bad:** w-[900px]
+- **Severity:** High
+- **Docs URL:** https://tailwindcss.com/docs/responsive-design
+- **Applies To:** html-tailwind 4.3
+- **Status:** active
+- **Verified At:** 2026-08-13
+
+### Result 3
+- **Category:** Plugins
+- **Guideline:** Official plugins
+- **Description:** Use maintained plugins only for capabilities not built into core
+- **Do:** @tailwindcss/forms or @tailwindcss/typography
+- **Don't:** Install legacy aspect-ratio or container-query plugins
+- **Code Good:** @tailwindcss/forms
+- **Code Bad:** @tailwindcss/aspect-ratio
+- **Severity:** Medium
+- **Docs URL:** https://tailwindcss.com/docs/functions-and-directives#plugin-directive
+- **Applies To:** html-tailwind 4.3
+- **Status:** active
+- **Verified At:** 2026-08-13
+

@@ -1,6 +1,6 @@
 Manual example, no runner or triggers.
 1. Verify cost controls and approved environment, branch, head, lock and notices.
-2. Run node scripts/qa.mjs to verify scaffold presence.
+2. Confirm scope and document decisions for every configured workflow.
 3. Review all package scripts before using existing project build and test commands.
 4. Run five test plans and approved local security checks. Compare extracted artifact bytes.
-5. Record evidence, unresolved gates and independent review. Stop before release.
+5. Run node scripts/qa.mjs with the completed evidence file. Stop on failure. Record evidence, unresolved gates and independent review. Stop before release.

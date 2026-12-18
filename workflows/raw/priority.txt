@@ -1,0 +1,29 @@
+156.0.8078.79 http://127.0.0.1:34837/InvoiceChase/
+file attempt 1 page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at file:///tmp/wfwin/index.html
+file attempt 2 page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at file:///tmp/wfwin/index.html
+InvoiceChase · Receivables empty
+Next reminder
+Invoice B
+Follow-up 2026-12-18
+Northline Studio
+USD 500.00 remaining
+Draft reminder Also overdue
+
+Select to draft a reminder
+
+Cedar & Finch
+A · 42d late · LKR 148,000.00
+1440 Cedar & Finch opened then dismissed
+390 Northline Studio opened then dismissed
+Next reminder
+Invoice B
+Follow-up 2026-12-18
+Northline Studio
+USD 500.00 remaining
+Draft reminder Also overdue
+
+Select to draft a reminder
+
+Cedar & Finch
+A · 42d late · LKR 148,000.00
+persisted, log counts 0/0, no console errors or nonlocal requests

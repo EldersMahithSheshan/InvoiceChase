@@ -1,0 +1,132 @@
+7ffeb3cf3fb9098859d9fbb98c7e0e1a4d233651
+b87bc55f162bde9b4f79f92079311cb0dddadb4f76902d5c7eeb1c6283469c6a  dark/InvoiceChase-Windows.zip
+
+> build
+> node build.js
+
+2c8be6fa0b1f16279f38259af958c53113296cd6cf1cc4270583a1f3c3e8df5b  dist/index.html
+3a5b95639a8689067262dc1b5cb00dba63357fec158097a9f0f132d8986cd58e  dist/sw.js
+107b16bb97c8b577655345cfde1c159ce3681b2acce5544d5127cc1d7865ad0c  dist/LICENSE
+99aa68e4b42758b09828a46515f70369e5463458ab7a990189f641af2b8d9b4e  dist/PapaParse-LICENSE.txt
+manual 0
+missing row 1
+duplicate 1
+partial 1
+blocked 1
+unknown 1
+verification absent 1
+wrong digest 1
+missing proof 1
+out of root 1
+false native 1
+manual claiming invocation 1
+unsupported exclusion 1
+documented exclusion 0
+✔ synthetic contract only — template workflow decisions (882.124896ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 960.945448
+Error: ENOENT: no such file or directory, access 'workflow-evidence.json'
+
+> test
+> node --test unit.js && node browser.js && node scan.js
+
+✔ calendar boundaries (1.947342ms)
+✔ status, balance and weekly horizon (0.464109ms)
+✔ CSV and JSON preserve canonical data (6.068813ms)
+✔ templates, missing fields and tone (1.025143ms)
+✔ generic ICS parses and alerts deduplicate (5.124291ms)
+✔ v1 upgrade, settings fallback, invoice override and v2 exports (1.975464ms)
+✔ unsafe destinations and header injection (0.809903ms)
+✔ finite handoff destinations preserve edited Unicode as one parameter (0.44424ms)
+✔ accounting balances and text protection (0.351783ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 136.115301
+360 first load {
+  ready: 157.7999999988824,
+  fcp: 164,
+  load: 127.29999999888241,
+  layoutShift: 0
+}
+Empty { small: [], problems: [], overflow: false }
+Add { small: [], problems: [], overflow: false }
+Reminder { small: [], problems: [], overflow: false }
+Optional fields { small: [], problems: [], overflow: false }
+Menu { small: [], problems: [], overflow: false }
+Import and export { small: [], problems: [], overflow: false }
+Settings { small: [], problems: [], overflow: false }
+Mixed currencies { small: [], problems: [], overflow: false }
+axe []
+axe []
+1280 {
+  width: 1024,
+  margin: 232,
+  maxDrift: 0,
+  heights: [ 65, 65, 65, 65, 65, 65 ],
+  small: 0
+}
+axe []
+axe []
+768 {
+  width: 720,
+  margin: 24,
+  maxDrift: 0,
+  heights: [ 65, 65, 65, 65, 65, 65 ],
+  small: 0
+}
+axe []
+axe []
+360 {
+  width: 328,
+  margin: 16,
+  maxDrift: 0,
+  heights: [ 112, 112, 109, 109, 81, 109 ],
+  small: 0
+}
+axe []
+axe []
+500 offline 4x full dashboard through layout [
+  35.29999999888241,
+  32.69999999925494,
+  34.59999999962747,
+  40.19999999925494,
+  34.79999999888241
+]
+500 records 4x ms median/p95/max 22.800000000745058 43.59999999962747 48.30000000074506 156.0.8078.79 [
+  '/InvoiceChase/',
+  '/InvoiceChase/sw.js',
+  '/InvoiceChase/index.html',
+  '/InvoiceChase/',
+  '/InvoiceChase/sw.js',
+  '/InvoiceChase/index.html',
+  '/InvoiceChase/sw.js'
+] []
+Licence allowlist and secret patterns passed 33 290
+360 []
+390 []
+768 []
+1024 []
+1440 []
+720 []
+35 render assertions passed
+Registry origins, lock integrity metadata, script inventory, CSP hashes, source transport and worker checks passed
+294 reachable blobs inventoried, text and ZIP signature checks passed
+Checking formatting...
+All matched files use Prettier code style!
+7:33AM INF scanned ~73702 bytes (73.70 KB) in 19ms
+7:33AM INF no leaks found
+7:33AM INF 10 commits scanned.
+7:33AM INF scanned ~3009131 bytes (3.01 MB) in 369ms
+7:33AM INF no leaks found
+Verification commands finished

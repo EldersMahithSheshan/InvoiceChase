@@ -1,8 +1,46 @@
 {
- "minimum": 90,
- "weights": {"visual":20,"ux":20,"responsive":15,"typography":10,"functionality":15,"accessibility":10,"performance":5,"documentation":5},
- "widths":[360,390,768,1024,1440],
- "mandatory":["approved scope","tested exact entry point","all critical journeys","data integrity","privacy","zero unresolved serious or critical accessibility issues","security and dependency review","licences","independent review","explicit release authorization"],
- "failClosed":true,
- "ciEnabled":false
+  "minimum": 90,
+  "weights": {
+    "visual": 20,
+    "ux": 20,
+    "responsive": 15,
+    "typography": 10,
+    "functionality": 15,
+    "accessibility": 10,
+    "performance": 5,
+    "documentation": 5
+  },
+  "widths": [
+    360,
+    390,
+    768,
+    1024,
+    1440
+  ],
+  "mandatory": [
+    "approved scope",
+    "tested exact entry point",
+    "all critical journeys",
+    "data integrity",
+    "privacy",
+    "zero unresolved serious or critical accessibility issues",
+    "security and dependency review",
+    "licences",
+    "independent review",
+    "explicit release authorization",
+    "documented workflow evidence and verification"
+  ],
+  "failClosed": true,
+  "ciEnabled": false,
+  "workflows": [
+    "ui-ux-pro-max",
+    "frontend-design",
+    "web-design-guidelines",
+    "security-best-practices",
+    "security-threat-model",
+    "frontend-testing-debugging",
+    "test-driven-development",
+    "systematic-debugging",
+    "verification-before-completion"
+  ]
 }

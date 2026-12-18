@@ -1,0 +1,9 @@
+ui-ux-pro-max manual workflows/design.md
+frontend-design manual workflows/interface.md
+web-design-guidelines manual workflows/interface.md
+frontend-testing-debugging manual workflows/raw/priority.txt
+security-best-practices manual workflows/security_best_practices_report.md
+test-driven-development manual workflows/raw/green.txt
+systematic-debugging manual workflows/process.md
+verification-before-completion manual workflows/raw/precommit.txt
+Expected stop: security-threat-model incomplete. Gate exit 1.

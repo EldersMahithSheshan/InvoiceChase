@@ -1,0 +1,28 @@
+## UI Pro Max Search Results
+**Domain:** typography | **Query:** financial dashboard tabular numbers
+**Source:** typography.csv | **Found:** 2 results
+
+### Result 1
+- **Font Pairing Name:** Dashboard Data
+- **Category:** Mono + Sans
+- **Heading Font:** Fira Code
+- **Body Font:** Fira Sans
+- **Mood/Style Keywords:** dashboard, data, analytics, code, technical, precise
+- **Best For:** Dashboards, analytics, data visualization, admin panels
+- **Google Fonts URL:** https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap
+- **CSS Import:** @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap');
+- **Tailwind Config:** fontFamily: { mono: ['Fira Code', 'monospace'], sans: ['Fira Sans', 'sans-serif'] }
+- **Notes:** Fira family cohesion. Code for data, Sans for labels.
+
+### Result 2
+- **Font Pairing Name:** Financial Trust
+- **Category:** Sans + Sans
+- **Heading Font:** IBM Plex Sans
+- **Body Font:** IBM Plex Sans
+- **Mood/Style Keywords:** financial, trustworthy, professional, corporate, banking, serious
+- **Best For:** Banks, finance, insurance, investment, fintech, enterprise
+- **Google Fonts URL:** https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap
+- **CSS Import:** @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+- **Tailwind Config:** fontFamily: { sans: ['IBM Plex Sans', 'sans-serif'] }
+- **Notes:** IBM Plex conveys trust and professionalism. Excellent for data.
+
