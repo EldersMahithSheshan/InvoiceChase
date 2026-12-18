@@ -2,11 +2,11 @@
 
 A private receivables ledger for freelancers and small studios. See what is late, write a reminder in your own voice and keep a record of the conversation. Everything runs in the browser.
 
-<img src="docs/desktop.png" width="73%" alt="Desktop invoice register with aligned due dates, statuses and LKR amounts under the next reminder"> <img src="docs/mobile.png" width="24%" alt="360 px mobile view with a single Add invoice action and synthetic Fable Print reminder">
+<img src="dark/after/register-1440.png" width="73%" alt="Dark desktop register with LKR and USD balances, invoice aging and an overdue reminder queue"> <img src="dark/after/register-390.png" width="24%" alt="390 px mobile view with currency totals, Add invoice and a draft action for fictional Cedar &amp; Finch">
 
-[Candidate Windows preview](pilot/InvoiceChase-candidate.zip) · [Validation and phone checklist](docs/validation.md) · [MIT licence](LICENSE)
+[Candidate Windows preview](dark/InvoiceChase-Windows.zip) · [Validation and comparisons](dark/README.md) · [MIT licence](LICENSE)
 
-[Empty ledger](docs/empty.png) · [Add invoice](docs/add.png) · [Tablet view](docs/tablet.png)
+[Empty ledger](dark/after/empty-1440.png) · [Add invoice](dark/after/add-360.png) · [Tablet view](dark/after/register-768.png)
 
 ## Try the ledger
 
@@ -16,7 +16,9 @@ Extract the ZIP and open **index.html** in current Edge or Chrome. No installati
 2. Save and select an open invoice. Choose the tone, review the recipient and edit the message. Choose a draft method or copy the text. The app never sends a message.
 3. After making contact, expand **Invoice details & follow-up** to record it. Use **Details** on the invoice list to edit payments or see history. Enter cumulative receipts in **Total paid so far** and check the final settlement date.
 
-The desktop header contains **Clients**, **Import & export** and **Settings**. On phones, open **Menu** for these controls. Settings controls default currency, net terms, cadence, business name and sign-off. Clients groups exact client names. **Search & filter** narrows the list without changing the dashboard totals. **Aging & due this week** shows balances by age. Select a band to filter by currency and age.
+The desktop navigation contains **Clients**, **Import & export** and **Settings**. On phones, open **Menu** for these controls. Settings controls default currency, net terms, cadence, business name and sign-off. Clients groups exact client names. **Search & filter** narrows the list without changing the dashboard totals. **Aging & due this week** shows balances by age. Select a band to filter by currency and age.
+
+The aging bar counts unpaid sent invoices, including partial payments. The current group includes invoices due today. On wide desktops, **Also overdue** opens drafts for up to four other overdue invoices, oldest due date first. Filtering the register leaves this queue unchanged.
 
 The next reminder uses the earliest scheduled follow-up among unpaid sent invoices, using the due date for invoices without a schedule. Suggested templates change before the deadline, on the day, then at 1, 7, 14 and 30 days late. Formal drafts are not legal advice. No payment outcome is guaranteed.
 

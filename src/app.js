@@ -107,7 +107,7 @@ request.onsuccess = () => {
         );
       $("actions").innerHTML =
         btn("menu", "Menu") +
-        '<div class="desktop-nav">' +
+        '<div class="desktop-nav"><span class="current" aria-current="page">Receivables</span>' +
         navIcon(
           "clients",
           "Clients",
@@ -226,13 +226,33 @@ function render(refreshTotals = true) {
   let { rows } = data;
   if (refreshTotals) {
     const groups = Object.entries(summary(rows, day));
+    $("asof").textContent = day;
+    const overdue = [];
+    const counts = [0, 0, 0];
+    rows.forEach((x, i) => {
+      if (!active(x)) return;
+      const late = days(day, x.due);
+      counts[late > 30 ? 0 : late > 0 ? 1 : 2]++;
+      if (late > 0) overdue.push({ x, i, late });
+    });
+    const total = counts.reduce((a, b) => a + b, 0);
+    let offset = 0;
+    const bars = counts.map((count) => {
+      const width = (count / (total || 1)) * 100;
+      const segment = `<rect x="${offset}%" width="${width}%" height="12"/>`;
+      offset += width;
+      return segment;
+    });
+    $("distribution").innerHTML = total
+      ? `<b>Invoice aging</b><svg aria-hidden="true" width="100%" height="12">${bars.join("")}</svg><div>31+ days <b>${counts[0]}</b> · 1–30 days <b>${counts[1]}</b> · Current <b>${counts[2]}</b></div>`
+      : "";
     $("tools").hidden = !rows.length;
     $("aging").hidden = !groups.length;
     $("metrics").innerHTML =
       groups
         .map(
           ([c, g]) =>
-            `<section class="totals"><div>Outstanding<strong>${money(g.total, c)}</strong></div><div>Overdue · ${g.count}<strong>${money(g.late, c)}</strong></div></section>`,
+            `<section class="totals${money(g.total, c).length > 14 ? " wide" : ""}"><div>${c} outstanding<strong>${money(g.total, c)}</strong></div><div>Overdue (${g.count}) <strong>${money(g.late, c)}</strong></div></section>`,
         )
         .join("") || (rows.length ? "<p>No outstanding invoices.</p>" : "");
     const next = rows.reduce(
@@ -241,7 +261,20 @@ function render(refreshTotals = true) {
       null,
     );
     $("next").innerHTML = next
-      ? `<button data-key="next${rows.indexOf(next)}"><span class="reference"><strong>Invoice ${esc(next.number)}</strong><span>${next.next ? "Follow-up " + next.next : "Due " + next.due}</span></span><b>${esc(next.client)}</b><span class="remaining">${money(balance(next), next.currency)} remaining</span><span>Draft reminder →</span></button>`
+      ? `<button data-key="next${rows.indexOf(next)}"><span class="prompt">Next reminder</span><span class="reference"><strong>Invoice ${esc(next.number)}</strong><span>${next.next ? "Follow-up " + next.next : "Due " + next.due}</span></span><b>${esc(next.client)}</b><span class="remaining">${money(balance(next), next.currency)} remaining</span><span class="cta">Draft reminder</span></button>`
+      : "";
+    const queue = overdue
+      .filter(({ x }) => x !== next)
+      .sort((a, b) => b.late - a.late)
+      .slice(0, 4);
+    $("queue").innerHTML = queue.length
+      ? "<h2>Also overdue</h2><p id=queueHint>Select to draft a reminder</p>" +
+        queue
+          .map(
+            ({ x, i, late }) =>
+              `<button data-key="next${i}" aria-describedby="queueHint"><b>${esc(x.client)}</b><small>${esc(x.number)} · ${late}d late · ${money(balance(x), x.currency)}</small></button>`,
+          )
+          .join("")
       : "";
     $("breakdown").innerHTML = groups
       .map(
@@ -306,7 +339,7 @@ function render(refreshTotals = true) {
           s === "Paid" ? cents(x.amount) : balance(x),
           x.currency,
         );
-        return `<div class="entry"><button class="row" data-key="${open ? "draft" : "view"}${i}"><span><b>${esc(x.client)}</b><small>${esc(x.number)}${open && cents(x.paid) ? (n >= 0 ? " · Partial" : '<i class="mobile-partial"> · Partial</i>') : ""}</small></span><span class="due">${x.due}</span><span class="balance"><b>${value}</b><small class="${open && n > 0 ? "late" : ""}">${label}</small></span><span class="state"><small class="${open && n > 0 ? "late" : ""}">${open && n < 0 ? s : label}</small>${open && n < 0 ? '<small class="tablet-date">' + label + "</small>" : ""}</span>${open ? '<span class="intent">Draft reminder</span>' : '<span class="closed-action">Details</span>'}</button>${open ? btn("view" + i, "Details", "detail", "", x.client + " " + x.number) : ""}</div>`;
+        return `<div class="entry${open ? (n > 0 ? " past" : n === 0 ? " today" : " future") : ""}"><button class="row" data-key="${open ? "draft" : "view"}${i}"><span><b>${esc(x.client)}</b><small>${esc(x.number)}${open && cents(x.paid) ? (n >= 0 ? " · Partial" : '<i class="mobile-partial"> · Partial</i>') : ""}</small></span><span class="due">${x.due}</span><span class="balance"><b>${value}</b><small class="${open && n > 0 ? "late" : ""}">${label}</small></span><span class="state"><small class="${open && n > 0 ? "late" : ""}">${open && n < 0 ? s : label}</small>${open && n < 0 ? '<small class="tablet-date">' + label + "</small>" : ""}</span>${open ? '<span class="intent">Draft reminder</span>' : '<span class="closed-action">Details</span>'}</button>${open ? btn("view" + i, "Details", "detail", "", x.client + " " + x.number) : ""}</div>`;
       })
       .join("") ||
     (rows.length

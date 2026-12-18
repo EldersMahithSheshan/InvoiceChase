@@ -478,9 +478,7 @@ try {
     const audit = await p.evaluate(() => {
       const rect = (selector, parent = document) =>
         parent.querySelector(selector).getBoundingClientRect();
-      const layout = [".top", ".hero", ".overview", ".register"].map((s) =>
-        rect(s),
-      );
+      const layout = [".hero", ".overview", ".workspace"].map((s) => rect(s));
       const base = layout[0];
       const rows = [...document.querySelectorAll(".entry")];
       const targets = [
@@ -490,9 +488,24 @@ try {
         r.left - base.left,
         r.right - base.right,
       ]);
+      deviations.push(rect(".register").left - base.left);
+      if (innerWidth >= 1000) {
+        deviations.push(rect(".bar").left, rect(".bar").right + 24 - base.left);
+      } else
+        deviations.push(
+          rect(".top").left - base.left,
+          rect(".top").right - base.right,
+        );
+      if (innerWidth >= 1280) {
+        deviations.push(
+          rect(".follow").right - base.right,
+          rect(".follow").left - 16 - rect(".register").right,
+          rect(".follow").top - rect(".register").top,
+        );
+      } else deviations.push(rect(".register").right - base.right);
       if (innerWidth >= 720) {
         deviations.push(
-          rect(".totals div strong").top - rect(".totals div+div strong").top,
+          rect(".totals div strong").left - rect(".totals div+div").left,
         );
         for (let row of rows) {
           const columns = [
