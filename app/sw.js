@@ -1,5 +1,5 @@
 const prefix = "InvoiceChase:" + self.registration.scope;
-const name = prefix + "BUILD";
+const name = prefix + "LIvm+gsfFiefOCWa+VjFMRMpbNbPHMQnBYOh88Po31s=";
 const url = new URL("index.html", self.registration.scope).href;
 self.oninstall = (e) =>
   e.waitUntil(
