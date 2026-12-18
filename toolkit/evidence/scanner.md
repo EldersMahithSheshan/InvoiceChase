@@ -1,0 +1,5 @@
+# Gitleaks local verification
+
+The official GitHub v8.30.1 tag resolves to 83d9cd684c87d95d656c1458ef04895a7f1cbd8e. The Linux x64 archive SHA-256 was 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb. The published checksums file SHA-256 was 061476c21adaf5441516f96f185c1a4706a83cd6329b9b38762271b3d4a52fae. Both matched GitHub release metadata and the archive matched the release file. This is same-publisher provenance, without independent signature attestation.
+
+Extracted only gitleaks and LICENSE in ignored toolkit/local-bin. Version printed 8.30.1. Standalone Go scanner, MIT, local git and directory interfaces. Leave HTTP diagnostics disabled. A custom local rule for a non-secret synthetic invoice marker returned exit 1, exactly one finding with Secret equal to REDACTED. This tests the reporting path only. Default rules then scanned all reachable history and the installed skill directory with 100% redaction and archive depth 1. See git.log and skills.log for pre-commit runs. No binary is distributed through Git.

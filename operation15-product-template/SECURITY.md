@@ -1,0 +1,1 @@
+Report findings privately to the designated owner. Include the affected revision, asset, impact, evidence, mitigation and retest. Never include credentials or personal records. No uploads of code or lockfiles to outside services. Inventory writes and trust boundaries, review offline storage and exports, and check deploy headers separately. Unverified advisories remain open.

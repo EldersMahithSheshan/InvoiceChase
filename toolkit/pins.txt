@@ -1,0 +1,10 @@
+ui nextlevelbuilder/ui-ux-pro-max-skill b8120d26abb98dd435d8fdc47f780e44475b357b
+imp pbakaus/impeccable e27f603ee6259fd7a7bc1429b9006a1bb3f16bca
+ant anthropics/skills c82f95bc9d46711013adb11f692bcd915f559ce0
+ver vercel-labs/agent-skills 18e8440f8e9eebe072fe1617bf19af957e942a97
+cmd vercel-labs/web-interface-guidelines 434b7f91364665f2f733b310ec54809bf8f37937
+oa openai/skills 49f948faa9258a0c61caceaf225e179651397431
+pl openai/plugins 9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4
+sp obra/superpowers 522986dabe61efd8bee711a6ffe30df679cf6195
+lh GoogleChrome/lighthouse-ci 1f72eddd3c31cd4e61748103d7c94118dbe429d0
+gl gitleaks/gitleaks 83d9cd684c87d95d656c1458ef04895a7f1cbd8e

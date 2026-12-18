@@ -1,0 +1,1 @@
+This is the standalone destination. The reviewed files live in the parent repository's .agents/skills. Follow the template README for an integrity-checked private copy. This marker is not an installed skill.
