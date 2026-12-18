@@ -241,7 +241,7 @@ function render(refreshTotals = true) {
       null,
     );
     $("next").innerHTML = next
-      ? `<button data-key="next${rows.indexOf(next)}"><span>Next reminder · ${next.next || next.due}</span><b>${esc(next.client)} · ${esc(next.number)}</b><span>Draft reminder →</span></button>`
+      ? `<button data-key="next${rows.indexOf(next)}"><span class="reference"><strong>Invoice ${esc(next.number)}</strong><span>${next.next ? "Follow-up " + next.next : "Due " + next.due}</span></span><b>${esc(next.client)}</b><span class="remaining">${money(balance(next), next.currency)} remaining</span><span>Draft reminder →</span></button>`
       : "";
     $("breakdown").innerHTML = groups
       .map(
